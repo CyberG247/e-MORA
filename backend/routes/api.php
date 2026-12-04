@@ -67,6 +67,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/dashboard/summary', [DashboardController::class, 'summary']);
         Route::get('/reports/export', [ReportExportController::class, 'export']);
         Route::get('/gis/geojson', [GisController::class, 'geojson']);
+        Route::get('/gis/geography', [GisController::class, 'geography']);
 
         Route::get('/notifications', [NotificationController::class, 'index']);
         Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead']);

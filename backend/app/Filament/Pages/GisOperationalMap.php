@@ -3,6 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Domains\Geography\GeographicScopeService;
+use App\Domains\Geography\GisService;
 use App\Models\LocalGovernmentArea;
 use App\Models\Observation;
 use App\Models\Ward;
@@ -31,6 +32,18 @@ class GisOperationalMap extends Page
         $user = auth()->user();
 
         return $user ? app(GeographicScopeService::class)->coordinateTierFor($user)->value : 'none';
+    }
+
+    /**
+     * @return array{lgas:int, wards:int, polling_units:int}
+     */
+    public function getGeographySummary(): array
+    {
+        $user = auth()->user();
+
+        return $user
+            ? app(GisService::class)->geographyMapData($user)['summary']
+            : ['lgas' => 0, 'wards' => 0, 'polling_units' => 0];
     }
 
     public function getLgas(): Collection

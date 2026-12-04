@@ -22,6 +22,18 @@ Route::middleware('auth')->group(function (): void {
         ]);
     })->name('admin.gis.data');
 
+    Route::get('/admin/gis/geography', function (Request $request, GisService $gis) {
+        abort_unless($request->user()?->can('gis.view'), 403);
+
+        return response()->json([
+            'data' => $gis->geographyMapData($request->user(), $request->only(['lga_id', 'ward_id'])),
+            'meta' => [
+                'is_internal_non_official' => true,
+                'disclaimer' => config('emora.disclaimer'),
+            ],
+        ]);
+    })->name('admin.gis.geography');
+
     Route::get('/admin/reports/export', function (Request $request, ReportExportService $exporter) {
         abort_unless($request->user()?->can('reports.export'), 403);
 

@@ -105,4 +105,177 @@ class GisService
             'features' => $features,
         ];
     }
+
+    public function geographyMapData(User $user, array $filters = []): array
+    {
+        $tier = $this->scope->coordinateTierFor($user);
+
+        if ($tier === GeoCoordinateTier::NONE) {
+            return [
+                'precision_tier' => $tier->value,
+                'summary' => [
+                    'lgas' => 0,
+                    'wards' => 0,
+                    'polling_units' => 0,
+                ],
+                'lgas' => [],
+                'wards' => [],
+                'polling_units' => [],
+            ];
+        }
+
+        $lgaQuery = \App\Models\LocalGovernmentArea::query()
+            ->whereNull('deleted_at')
+            ->orderBy('name');
+
+        if ($this->scope->hasGlobalAccess($user)) {
+            // Unrestricted across states
+        } elseif ($this->scope->hasStateWideAccess($user)) {
+            $user->assigned_state_id
+                ? $lgaQuery->where('state_id', $user->assigned_state_id)
+                : $lgaQuery->whereRaw('1 = 0');
+        } elseif ($user->hasRole('lga_coordinator') || $user->hasRole('ward_coordinator')) {
+            $user->assigned_lga_id
+                ? $lgaQuery->where('id', $user->assigned_lga_id)
+                : $lgaQuery->whereRaw('1 = 0');
+        } else {
+            $lgaQuery->whereRaw('1 = 0');
+        }
+
+        if (! empty($filters['lga_id'])) {
+            $lgaQuery->where('id', (int) $filters['lga_id']);
+        }
+
+        $lgas = $lgaQuery->get(['id', 'code', 'name', 'center_lat', 'center_lng']);
+        $allowedLgaIds = $lgas->pluck('id')->all();
+
+        if ($allowedLgaIds === []) {
+            return [
+                'precision_tier' => $tier->value,
+                'summary' => [
+                    'lgas' => 0,
+                    'wards' => 0,
+                    'polling_units' => 0,
+                ],
+                'lgas' => [],
+                'wards' => [],
+                'polling_units' => [],
+            ];
+        }
+
+        $wardQuery = \Illuminate\Support\Facades\DB::table('wards as w')
+            ->join('local_government_areas as l', 'l.id', '=', 'w.lga_id')
+            ->whereNull('w.deleted_at')
+            ->whereIn('w.lga_id', $allowedLgaIds)
+            ->orderBy('l.name')
+            ->orderBy('w.name');
+
+        if ($user->hasRole('ward_coordinator')) {
+            $user->assigned_ward_id
+                ? $wardQuery->where('w.id', $user->assigned_ward_id)
+                : $wardQuery->whereRaw('1 = 0');
+        }
+
+        if (! empty($filters['ward_id'])) {
+            $wardQuery->where('w.id', (int) $filters['ward_id']);
+        }
+
+        $wardRows = $wardQuery->get([
+            'w.id',
+            'w.lga_id',
+            'l.name as lga_name',
+            'w.code',
+            'w.name',
+            'w.center_lat',
+            'w.center_lng',
+            'w.verification_status',
+        ]);
+
+        $allowedWardIds = $wardRows->pluck('id')->all();
+        $includeWards = in_array($tier, [GeoCoordinateTier::EXACT, GeoCoordinateTier::WARD_CENTROID], true);
+        $includePus = $tier === GeoCoordinateTier::EXACT;
+
+        $puQuery = \Illuminate\Support\Facades\DB::table('polling_units as p')
+            ->join('wards as w', 'w.id', '=', 'p.ward_id')
+            ->join('local_government_areas as l', 'l.id', '=', 'w.lga_id')
+            ->whereNull('p.deleted_at')
+            ->where('p.is_active', true);
+
+        if ($allowedWardIds === []) {
+            $puQuery->whereRaw('1 = 0');
+        } else {
+            $puQuery->whereIn('p.ward_id', $allowedWardIds);
+        }
+
+        $puCount = (clone $puQuery)->count();
+
+        $pollingUnits = [];
+        if ($includePus && $puCount > 0) {
+            $puRows = $puQuery->orderBy('p.id')->get([
+                'p.id',
+                'p.ward_id',
+                'w.lga_id',
+                'w.name as ward_name',
+                'l.name as lga_name',
+                'p.code',
+                'p.name',
+                'p.latitude',
+                'p.longitude',
+                'p.verification_status',
+            ]);
+
+            foreach ($puRows as $pu) {
+                if ($pu->latitude === null || $pu->longitude === null) {
+                    continue;
+                }
+
+                $pollingUnits[] = [
+                    'id' => (int) $pu->id,
+                    'ward_id' => (int) $pu->ward_id,
+                    'lga_id' => (int) $pu->lga_id,
+                    'code' => $pu->code,
+                    'name' => $pu->name,
+                    'ward_name' => $pu->ward_name,
+                    'lga_name' => $pu->lga_name,
+                    'lat' => (float) $pu->latitude,
+                    'lng' => (float) $pu->longitude,
+                    'status' => $pu->verification_status,
+                ];
+            }
+        }
+
+        $wards = [];
+        if ($includeWards) {
+            foreach ($wardRows as $ward) {
+                $wards[] = [
+                    'id' => (int) $ward->id,
+                    'lga_id' => (int) $ward->lga_id,
+                    'lga_name' => $ward->lga_name,
+                    'code' => $ward->code,
+                    'name' => $ward->name,
+                    'lat' => $ward->center_lat !== null ? (float) $ward->center_lat : null,
+                    'lng' => $ward->center_lng !== null ? (float) $ward->center_lng : null,
+                    'status' => $ward->verification_status,
+                ];
+            }
+        }
+
+        return [
+            'precision_tier' => $tier->value,
+            'summary' => [
+                'lgas' => $lgas->count(),
+                'wards' => $wardRows->count(),
+                'polling_units' => $puCount,
+            ],
+            'lgas' => $lgas->map(fn ($lga): array => [
+                'id' => (int) $lga->id,
+                'code' => $lga->code,
+                'name' => $lga->name,
+                'lat' => $lga->center_lat !== null ? (float) $lga->center_lat : null,
+                'lng' => $lga->center_lng !== null ? (float) $lga->center_lng : null,
+            ])->values()->all(),
+            'wards' => $wards,
+            'polling_units' => $pollingUnits,
+        ];
+    }
 }

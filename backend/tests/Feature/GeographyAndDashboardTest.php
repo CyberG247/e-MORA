@@ -42,6 +42,8 @@ class GeographyAndDashboardTest extends TestCase
         $ward = Ward::query()->where('lga_id', $dutse->id)->firstOrFail();
 
         $this->assertEquals(27, LocalGovernmentArea::query()->where('state_id', $state->id)->count());
+        $this->assertEquals(287, Ward::query()->count());
+        $this->assertEquals(4509, PollingUnit::query()->count());
 
         Observation::factory()->count(2)->create([
             'state_id' => $state->id,
@@ -99,5 +101,47 @@ class GeographyAndDashboardTest extends TestCase
             'code' => 'DUT-W01-PU99',
             'verification_status' => 'unverified',
         ]);
+    }
+
+    public function test_gis_geography_endpoint_serves_all_287_wards_and_4509_polling_units_with_precision_and_scope(): void
+    {
+        $state = State::query()->where('code', 'JG')->firstOrFail();
+        $dutse = LocalGovernmentArea::query()->where('code', 'DUT')->firstOrFail();
+
+        $director = User::factory()->create(['assigned_state_id' => $state->id]);
+        $director->assignRole('state_director');
+        Sanctum::actingAs($director);
+
+        $response = $this->getJson('/api/v1/gis/geography')->assertOk();
+        $response->assertJsonPath('data.precision_tier', 'exact')
+            ->assertJsonPath('data.summary.lgas', 27)
+            ->assertJsonPath('data.summary.wards', 287)
+            ->assertJsonPath('data.summary.polling_units', 4509);
+        $this->assertCount(287, $response->json('data.wards'));
+        $this->assertCount(4509, $response->json('data.polling_units'));
+
+        $lgaCoord = User::factory()->create([
+            'assigned_state_id' => $state->id,
+            'assigned_lga_id' => $dutse->id,
+        ]);
+        $lgaCoord->assignRole('lga_coordinator');
+        Sanctum::actingAs($lgaCoord);
+
+        $lgaResp = $this->getJson('/api/v1/gis/geography')->assertOk();
+        $lgaResp->assertJsonPath('data.precision_tier', 'ward_centroid')
+            ->assertJsonPath('data.summary.lgas', 1);
+        $this->assertCount(0, $lgaResp->json('data.polling_units'));
+
+        $viewer = User::factory()->create(['assigned_state_id' => $state->id]);
+        $viewer->assignRole('management_viewer');
+        Sanctum::actingAs($viewer);
+
+        $viewerResp = $this->getJson('/api/v1/gis/geography')->assertOk();
+        $viewerResp->assertJsonPath('data.precision_tier', 'lga_aggregate')
+            ->assertJsonPath('data.summary.lgas', 27)
+            ->assertJsonPath('data.summary.wards', 287)
+            ->assertJsonPath('data.summary.polling_units', 4509);
+        $this->assertCount(0, $viewerResp->json('data.wards'));
+        $this->assertCount(0, $viewerResp->json('data.polling_units'));
     }
 }

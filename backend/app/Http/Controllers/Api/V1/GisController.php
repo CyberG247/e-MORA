@@ -16,4 +16,13 @@ class GisController extends ApiController
 
         return $this->respond($collection);
     }
+
+    public function geography(Request $request, GisService $gis): JsonResponse
+    {
+        abort_unless($request->user()->can('gis.view'), 403);
+
+        $data = $gis->geographyMapData($request->user(), $request->only(['lga_id', 'ward_id']));
+
+        return $this->respond($data);
+    }
 }

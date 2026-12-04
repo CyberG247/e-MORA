@@ -29,7 +29,7 @@ Inspected on host OS (**Arch Linux**, workspace `/home/bmk/Music/e-mora`):
 | **Phase 2** | Backend Foundation (Laravel 12) | **Completed** | 32 normalized tables, 12-role geo-scoped RBAC, MFA, tamper-evident hash-chained audit logs, evidence custody, result review, 44 API v1 endpoints |
 | **Phase 3** | Core Web & Filament Control Room | **Completed** | Nigerian Green-White Civic theme (`#008751`/`#005A36`/`#FFFFFF`), persistent non-official banner, 6 role dashboards, 12 Filament resources, PDF/XLSX/CSV export engine |
 | **Phase 4** | Mobile Field Application (Flutter) | **Completed** | Android-first Flutter app (`mobile/`) with 10 screens, AES-256 encrypted offline vault, SHA-256 pre-hashing, idempotent sync engine |
-| **Phase 5** | GIS Operational Map & Analytics | **Completed** | Interactive Leaflet + MarkerCluster GIS Operational Map with role-based coordinate redaction & ward coverage-gap detection |
+| **Phase 5** | GIS Operational Map & Analytics | **Completed** | Interactive Leaflet + MarkerCluster GIS Operational Map with blinking dot indicators across all 27 Jigawa LGAs, 287 wards & 4,509 polling units, cascading filters, role-based coordinate redaction & ward coverage-gap detection |
 | **Phase 6** | AI Microservice & Advisory Integration | **Completed** | FastAPI advisory AI microservice (`ai-service/`) + Laravel `AiAdvisoryService` with strict ethical guardrails & graceful fallback |
 | **Phase 7** | Physical Control Room & Container Infra | **Completed** | `docker-compose.yml`, `backend/Dockerfile`, `infra/nginx/emora.conf`, `backup-db.sh`, `restore-drill.sh`, `healthcheck.sh`, CI workflow |
 | **Phase 8** | Security Hardening & Verification | **Completed** | Full automated regression across PHPUnit, Flutter, Pytest, `emora:audit-verify`, and live Laravel->FastAPI + HTTP verification |
@@ -42,7 +42,7 @@ Inspected on host OS (**Arch Linux**, workspace `/home/bmk/Music/e-mora`):
 | Module | Name | Status |
 |---|---|---|
 | **Module 1** | Executive Dashboard | **Complete & Verified** |
-| **Module 2** | Geographical Management (`State → LGA → Ward → Polling Unit`) | **Complete & Verified** | Jigawa State (`JG`) with all 27 official LGAs, 54 wards, 108 PUs + CSV dry-run/commit import |
+| **Module 2** | Geographical Management (`State → LGA → Ward → Polling Unit`) | **Complete & Verified** | Jigawa State (`JG`) with all 27 official LGAs, 287 wards, 4,509 polling units (INEC open dataset) + CSV dry-run/commit import |
 | **Module 3** | Observer Management | **Complete & Verified** |
 | **Module 4** | Mobile Field Application (10 screens, offline-first) | **Complete & Verified** |
 | **Module 5** | Incident Management (lifecycle, verification & dual-control) | **Complete & Verified** |
@@ -60,7 +60,7 @@ Inspected on host OS (**Arch Linux**, workspace `/home/bmk/Music/e-mora`):
 
 | Date | Suite / Check | Result | Notes |
 |---|---|---|---|
-| 2026-12-04 | Laravel PHPUnit (`php artisan test`) | **28 Passed (199 assertions), 0 Failed** | Covers Auth/MFA/Lockout, Geo-isolation/RBAC, Offline Sync, Incident Dual-Control, Evidence Malware/Custody, Result Review, Audit Hash Chain, Geography/Dashboard, Filament 6 Dashboards/GIS/Exports, AI Advisory |
+| 2026-12-04 | Laravel PHPUnit (`php artisan test`) | **29 Passed (229 assertions), 0 Failed** | Covers Auth/MFA/Lockout, Geo-isolation/RBAC, Offline Sync, Incident Dual-Control, Evidence Malware/Custody, Result Review, Audit Hash Chain, Geography/Dashboard (27 LGAs / 287 Wards / 4,509 PUs), Filament 6 Dashboards/GIS blinking dots/Exports, AI Advisory |
 | 2026-12-04 | Audit Chain CLI (`php artisan emora:audit-verify`) | **Exit 0** | Verified genesis-to-head SHA-256 hash chain |
 | 2026-12-04 | Flutter (`flutter analyze && flutter test`) | **0 Issues; 3/3 Passed** | AES-256 vault, offline-to-online sync recovery, 10-screen widget navigation & secure wipe |
 | 2026-12-04 | FastAPI AI (`pytest -v tests`) | **4/4 Passed** | Auth, categorise/summarise, duplicate detection, Pidgin translation, z-score anomalies, ethical guardrail refusal |

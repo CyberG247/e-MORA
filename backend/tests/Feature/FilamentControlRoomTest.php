@@ -160,17 +160,30 @@ class FilamentControlRoomTest extends TestCase
         $director = User::factory()->create(['assigned_state_id' => $state->id]);
         $director->assignRole('state_director');
 
-        $this->actingAs($director)->get('/admin/gis-operational-map')->assertOk()->assertSee('EXACT');
+        $this->actingAs($director)->get('/admin/gis-operational-map')
+            ->assertOk()
+            ->assertSee('EXACT')
+            ->assertSee('emora-blink-dot');
         $this->actingAs($director)->getJson('/admin/gis/data')->assertOk()->assertJsonPath('data.precision_tier', 'exact');
+        $this->actingAs($director)->getJson('/admin/gis/geography')
+            ->assertOk()
+            ->assertJsonPath('data.summary.lgas', 27)
+            ->assertJsonPath('data.summary.wards', 287)
+            ->assertJsonPath('data.summary.polling_units', 4509);
 
         $lgaCoord = User::factory()->create(['assigned_state_id' => $state->id, 'assigned_lga_id' => $dutse->id]);
         $lgaCoord->assignRole('lga_coordinator');
         $this->actingAs($lgaCoord)->getJson('/admin/gis/data')->assertOk()->assertJsonPath('data.precision_tier', 'ward_centroid');
+        $this->actingAs($lgaCoord)->getJson('/admin/gis/geography')
+            ->assertOk()
+            ->assertJsonPath('data.precision_tier', 'ward_centroid')
+            ->assertJsonCount(0, 'data.polling_units');
 
         $cyber = User::factory()->create();
         $cyber->assignRole('cybersecurity_admin');
         $this->actingAs($cyber)->get('/admin/gis-operational-map')->assertForbidden();
         $this->actingAs($cyber)->getJson('/admin/gis/data')->assertForbidden();
+        $this->actingAs($cyber)->getJson('/admin/gis/geography')->assertForbidden();
     }
 
     public function test_report_exports_generate_valid_pdf_xlsx_and_csv_with_non_official_disclaimers_and_audit_log(): void
