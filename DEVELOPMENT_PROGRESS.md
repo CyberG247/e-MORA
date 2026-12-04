@@ -1,6 +1,6 @@
-# SECR Development Progress Tracker
+# E-Mora Development Progress Tracker
 
-**Project:** SecureNet Election Control Room (SECR)  
+**Project:** E-Mora (Election Monitoring, Observation, Reporting & Analysis)  
 **Organisation:** SecureNet Infrastructure Consult Limited  
 **Last Updated:** 2026-12-04  
 
@@ -8,7 +8,7 @@
 
 ## 1. Development Environment Audit
 
-Inspected on host OS (**Arch Linux**, workspace `/home/bmk/Music/secr`):
+Inspected on host OS (**Arch Linux**, workspace `/home/bmk/Music/e-mora`):
 
 | Tool / Component | Status | Installed Version / Observation | Notes |
 |---|---|---|---|
@@ -92,4 +92,4 @@ Inspected on host OS (**Arch Linux**, workspace `/home/bmk/Music/secr`):
 
 **Phase 2 — Backend Foundation (Laravel 12):**
 1. Install Arch Linux runtime dependencies (`php`, `php-gd`, `php-sqlite`, `php-sodium`, `php-redis`, `composer`, `mariadb`, `valkey`, `python-pip`), enable required PHP extensions, and start `mariadb` + `valkey`.
-2. Scaffold Laravel 12 inside `/home/bmk/Music/secr/backend`, configure MySQL 8 / MariaDB + Redis/Valkey + Sanctum + Filament, and implement all 30 migrations, models, factories, seeders (including configurable sample Lagos State hierarchy), 12-role geo-scoped RBAC, MFA/session security, tamper-evident hash-chained audit logs, and automated Phase 2 tests.
+2. Scaffold Laravel 12 inside `/home/bmk/Music/e-mora/backend`, configure MySQL 8 / MariaDB + Redis/Valkey + Sanctum + Filament, and implement all 30 migrations, models, factories, seeders (including configurable sample Lagos State hierarchy), 12-role geo-scoped RBAC, MFA/session security, tamper-evident hash-chained audit logs, and automated Phase 2 tests.

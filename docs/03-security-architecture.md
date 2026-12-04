@@ -1,6 +1,6 @@
 # 03 — Cybersecurity & Tamper-Evident Audit Architecture
 
-**Product:** SecureNet Election Control Room (SECR)  
+**Product:** E-Mora (Election Monitoring, Observation, Reporting & Analysis)  
 **Organisation:** SecureNet Infrastructure Consult Limited  
 **Classification:** Internal Architecture & Security Baseline  
 
@@ -8,7 +8,7 @@
 
 ## 1. Threat Model & Operational Risk Profile
 
-Election monitoring operations face heightened threat actors, tight operational timelines, and strict legal scrutiny. Key threat scenarios addressed by SECR's architecture:
+Election monitoring operations face heightened threat actors, tight operational timelines, and strict legal scrutiny. Key threat scenarios addressed by E-Mora's architecture:
 
 | Threat Vector | Impact | Primary Architectural Mitigations |
 |---|---|---|
@@ -64,7 +64,7 @@ Election monitoring operations face heightened threat actors, tight operational 
 4. **Separate Previews:** Thumbnails or transcoded previews are stored under `previews/` with EXIF/metadata stripped as needed, while the **original file remains untouched**.
 5. **Access & Custody Logging:** Original downloads use short-lived (e.g., 60-second) signed URLs or streamed policy-checked responses, writing mandatory rows to `evidence_access_logs` and `chain_of_custody_records`.
 
-> **Legal/Forensic Note:** A SHA-256 checksum proves the file has not changed bit-for-bit since the hash was recorded by SECR; it does **not** independently prove the truthfulness or unedited origin of external media prior to upload.
+> **Legal/Forensic Note:** A SHA-256 checksum proves the file has not changed bit-for-bit since the hash was recorded by E-Mora; it does **not** independently prove the truthfulness or unedited origin of external media prior to upload.
 
 ---
 
@@ -84,7 +84,7 @@ All security-critical and operational mutations write to `audit_logs` within the
 - **Immutability Controls:**
   1. Application Eloquent `AuditLog` model throws an exception on `update()` or `delete()`.
   2. Production MySQL application user is granted `SELECT, INSERT` only on `audit_logs`, `evidence_access_logs`, `chain_of_custody_records`, and `incident_status_histories` (`UPDATE` and `DELETE` revoked at DB level).
-  3. Scheduled integrity verifier (`secr:audit-verify`) recomputes the chain and alerts `Cybersecurity Administrator` and `Auditor` on any break.
+  3. Scheduled integrity verifier (`emora:audit-verify`) recomputes the chain and alerts `Cybersecurity Administrator` and `Auditor` on any break.
   4. Daily external hash-anchor digest (latest `id` + `entry_hash`) is exported to immutable off-site storage.
 
 ---

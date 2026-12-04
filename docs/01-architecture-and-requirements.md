@@ -1,6 +1,6 @@
 # 01 — System Architecture & Requirements Specification
 
-**Product:** SecureNet Election Control Room (SECR)  
+**Product:** E-Mora (Election Monitoring, Observation, Reporting & Analysis)  
 **Tagline:** *Situational Awareness. Responsible Reporting. Secure Operations.*  
 **Organisation:** SecureNet Infrastructure Consult Limited  
 **Document Version:** 1.0 (Phase 1 Baseline)  
@@ -11,10 +11,10 @@
 ## 1. Purpose & Legal/Ethical Boundaries
 
 ### 1.1 Operational Purpose
-**SecureNet Election Control Room (SECR)** is an enterprise platform built for a political party operating an internal election monitoring, field observation, incident escalation, evidence custody, and situational awareness programme in Nigeria. It unifies field observers, ward/LGA coordinators, incident response officers, evidence officers, legal/compliance reviewers, and executive leadership within strict access and verification boundaries.
+**E-Mora (Election Monitoring, Observation, Reporting & Analysis)** is an enterprise platform built for a political party operating an internal election monitoring, field observation, incident escalation, evidence custody, and situational awareness programme in Nigeria. It unifies field observers, ward/LGA coordinators, incident response officers, evidence officers, legal/compliance reviewers, and executive leadership within strict access and verification boundaries.
 
 ### 1.2 Non-Negotiable Legal & Ethical Guardrails
-SECR is strictly an **internal party-operated observation platform**. By architecture and policy, the platform **must not**:
+E-Mora is strictly an **internal party-operated observation platform**. By architecture and policy, the platform **must not**:
 1. Replace the Independent National Electoral Commission (INEC) or any official electoral body.
 2. Interfere with official accreditation, voting, counting, collation, or result declaration.
 3. Enable voter intimidation, coercion, suppression, harassment, or manipulation.
@@ -29,11 +29,15 @@ SECR is strictly an **internal party-operated observation platform**. By archite
 - Sensitive reports, escalations, and external referrals **require human review** recorded in `review_records`.
 - Qualified Nigerian electoral law (**Electoral Act 2022**), privacy (**Nigeria Data Protection Act 2023 — NDPA**), and cybersecurity (**Cybercrimes Prohibition, Prevention, etc. Act**) legal & Data Protection Officer (DPO) sign-off is required before live operational deployment.
 
+### 1.4 Visual Identity & Nigerian Green-White Civic Enterprise Palette
+- **Theme Tokens:** Primary National Green (`#008751`), Deep Forest (`#005A36`), Crisp White (`#FFFFFF`), Warm Neutral (`#F6F9F7`), Dark Command Surface (`#0B1510`), Advisory Gold (`#B4821E`), Critical Crimson (`#DC2626`).
+- **Anti-Impersonation Guardrail:** Despite using the Nigerian green-white civic enterprise palette, every web view, mobile header, GIS overlay, and exported report displays a persistent non-official banner (*"E-Mora — Internal Party Observation System • Non-Official Data (Not Affiliated with INEC)"*) and uses zero INEC or federal government seals/emblems.
+
 ---
 
 ## 2. System Context & Component Architecture (Components A–K)
 
-The SECR architecture separates presentation, API transport, domain business logic, database persistence, immutable object storage, real-time messaging, optional advisory AI, and observability/DR services.
+The E-Mora architecture separates presentation, API transport, domain business logic, database persistence, immutable object storage, real-time messaging, optional advisory AI, and observability/DR services.
 
 ```mermaid
 flowchart TB
@@ -143,7 +147,7 @@ stateDiagram-v2
 - **Data Provenance:** Every geographic record stores `data_source`, `source_reference`, and `verification_status` (`unverified`, `source_verified`, `disputed`) so unvalidated coordinates/names are explicitly tracked.
 
 ### Module 3: Observer Management
-- **Data Fields:** Full name, unique observer identification code (e.g., `SECR-LA-0001`), phone number, email, assigned state, LGA, ward, optional polling-unit reference, assigned coordinator, training status, account status, and encrypted emergency contact (restricted access).
+- **Data Fields:** Full name, unique observer identification code (e.g., `EMR-LA-0001`), phone number, email, assigned state, LGA, ward, optional polling-unit reference, assigned coordinator, training status, account status, and encrypted emergency contact (restricted access).
 - **Capabilities:** Onboarding workflow, administrative approval before activation, assignment & reassignment history, training completion tracking, status management, activity timeline, suspension, and restricted-access exportable deployment rosters.
 - **Privacy Guardrail:** Explicitly prohibits fields for voter choices, political opinions, NIN/BVN unless legally mandated and separately governed, or non-essential personal details.
 
@@ -182,7 +186,7 @@ stateDiagram-v2
 
 ### Module 9: Communication & Notification
 - **Channels:** In-app notification centre, Laravel Reverb live toast/feed updates, email, push notifications (FCM), and optional SMS gateway adapter.
-- **Privacy:** Push/SMS/lock-screen payloads contain only generic reference codes and severity alerts (e.g., *"SECR Alert: New High-Priority Assignment #INC-2026-0142"*), never raw incident descriptions, names, or coordinates.
+- **Privacy:** Push/SMS/lock-screen payloads contain only generic reference codes and severity alerts (e.g., *"E-Mora Alert: New High-Priority Assignment #EMR-INC-2026-0142"*), never raw incident descriptions, names, or coordinates.
 
 ### Module 10: Reporting & Analytics
 - **Report Types:** Observer deployment, geographic coverage, incident distribution, incident resolution SLA/time, verification status breakdown, evidence submissions, operational activity, system health/performance, training completion.
@@ -201,7 +205,7 @@ stateDiagram-v2
 ## 5. Monorepo & Modular Laravel Structure
 
 ```text
-secr/
+e-mora/
 ├── DEVELOPMENT_PROGRESS.md
 ├── README.md
 ├── docker-compose.yml

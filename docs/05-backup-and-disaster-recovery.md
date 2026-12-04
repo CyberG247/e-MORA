@@ -1,6 +1,6 @@
 # 05 — System Availability, Backup & Disaster Recovery Guide
 
-**Product:** SecureNet Election Control Room (SECR)  
+**Product:** E-Mora (Election Monitoring, Observation, Reporting & Analysis)  
 **Organisation:** SecureNet Infrastructure Consult Limited  
 
 ---
@@ -48,7 +48,7 @@ A backup that has not been restored is assumed unverified. Restoration drills ru
 3. Decrypt using the offline/vault verification key and restore into the staging schema.
 4. Execute automated verification assertions:
    - Compare table row counts against production telemetry.
-   - Run `php artisan secr:audit-verify` to confirm **0 broken links** in `audit_logs` hash chain.
+   - Run `php artisan emora:audit-verify` to confirm **0 broken links** in `audit_logs` hash chain.
    - Sample 10 random `evidence_files` records, fetch from replicated S3, and verify `SHA-256` equality against `evidence_files.sha256_hash`.
 5. Record drill duration (actual RTO), data currency (actual RPO), and sign-off in the Maintenance Log; destroy the ephemeral staging instance afterward.
 
@@ -79,6 +79,6 @@ A backup that has not been restored is assumed unverified. Restoration drills ru
 
 ## 6. Disaster Recovery Runbooks
 
-1. **Database Corruption / Accidental Loss:** Freeze writes (maintenance mode) -> identify last clean timestamp -> restore latest full snapshot + replay binlogs to `T - 1s` -> verify `secr:audit-verify` -> resume traffic -> log post-incident audit.
+1. **Database Corruption / Accidental Loss:** Freeze writes (maintenance mode) -> identify last clean timestamp -> restore latest full snapshot + replay binlogs to `T - 1s` -> verify `emora:audit-verify` -> resume traffic -> log post-incident audit.
 2. **Primary Host / Cloud Region Failure:** Provision replacement compute from IaC/Docker Compose -> restore DB + env secrets from vault -> point DNS/reverse proxy to recovery host -> validate S3 evidence mount & Reverb WebSockets -> notify operations leadership.
-3. **Suspected Credential or Key Compromise:** Immediately revoke Sanctum tokens and active sessions -> rotate `APP_KEY`, DB/S3/AI credentials -> run `secr:audit-verify` and inspect `user_login_histories` + `evidence_access_logs` -> engage `Cybersecurity Administrator` and `Legal & Compliance Officer`.
+3. **Suspected Credential or Key Compromise:** Immediately revoke Sanctum tokens and active sessions -> rotate `APP_KEY`, DB/S3/AI credentials -> run `emora:audit-verify` and inspect `user_login_histories` + `evidence_access_logs` -> engage `Cybersecurity Administrator` and `Legal & Compliance Officer`.

@@ -1,6 +1,6 @@
 # 04 — Physical Election Control Room Design, Network Topology & Bill of Quantities
 
-**Product:** SecureNet Election Control Room (SECR)  
+**Product:** E-Mora (Election Monitoring, Observation, Reporting & Analysis)  
 **Organisation:** SecureNet Infrastructure Consult Limited  
 **Facility Scope:** State-Level Command Centre (~150 m² recommended footprint, expandable)
 

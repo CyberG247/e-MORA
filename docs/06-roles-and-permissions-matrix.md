@@ -1,6 +1,6 @@
 # 06 — Roles, Geographic Scoping & Permissions Matrix
 
-**Product:** SecureNet Election Control Room (SECR)  
+**Product:** E-Mora (Election Monitoring, Observation, Reporting & Analysis)  
 **Organisation:** SecureNet Infrastructure Consult Limited  
 **Principle:** Least Privilege + Geographic Isolation + Dual-Control Governance  
 

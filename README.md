@@ -1,4 +1,4 @@
-# SecureNet Election Control Room (SECR)
+# E-Mora (Election Monitoring, Observation, Reporting & Analysis)
 
 **Tagline:** *Situational Awareness. Responsible Reporting. Secure Operations.*  
 **Developed by:** SecureNet Infrastructure Consult Limited
@@ -7,13 +7,13 @@
 
 ## Executive Overview
 
-**SecureNet Election Control Room (SECR)** is an enterprise-grade, multi-tier election monitoring, field observation, incident management, evidence custody, and situational awareness platform designed for a political party operating an internal election observation programme at state level in Nigeria (initially configured with non-official sample seed data for **Lagos State**), and architected for multi-state and nationwide expansion.
+**E-Mora (Election Monitoring, Observation, Reporting & Analysis)** is an enterprise-grade, multi-tier election monitoring, field observation, incident management, evidence custody, and situational awareness platform designed for a political party operating an internal election observation programme at state level in Nigeria (initially configured with non-official sample seed data for **Lagos State**), and architected for multi-state and nationwide expansion.
 
 > **Important Legal, Ethical, and Non-Official Notice**
-> - SECR is strictly an **internal party-operated monitoring and observation system**.
+> - E-Mora is strictly an **internal party-operated monitoring and observation system**.
 > - It **does not** replace the Independent National Electoral Commission (INEC) or any official electoral authority, and **does not** conduct official accreditation, voting, counting, collation, or result declaration.
 > - All party-submitted observations, incident reports, and transcribed result documents are explicitly labelled as **internal and non-official** and follow a mandatory verification workflow (`submitted` → `unverified_allegation` → `under_review` → `corroborated_observation` / `verified_finding` / `referred_to_authority` → `closed`).
-> - SECR **never** collects citizens' individual voting choices or voter-profiling data, **never** facilitates voter intimidation or harassment, and **requires human review** before sensitive reports are escalated or published.
+> - E-Mora **never** collects citizens' individual voting choices or voter-profiling data, **never** facilitates voter intimidation or harassment, and **requires human review** before sensitive reports are escalated or published.
 > - Any AI-assisted capabilities are strictly **advisory** (`machine_generated_advisory = true`) and never autonomously declare electoral fraud, assign criminal responsibility, or determine election validity.
 > - Formal Nigerian legal and data-protection review (Electoral Act 2022, Nigeria Data Protection Act 2023, Cybercrimes Act) is required prior to live deployment.
 
@@ -22,7 +22,7 @@
 ## Target Monorepo Architecture
 
 ```text
-secr/
+e-mora/
 ├── DEVELOPMENT_PROGRESS.md          # Living phase tracker, DB log, test results, environment state
 ├── README.md                        # Project overview & documentation index
 ├── docker-compose.yml               # Planned (Phases 7–9): Nginx, PHP-FPM, MySQL 8, Redis, Reverb, FastAPI, MinIO
@@ -45,6 +45,14 @@ secr/
 | **GIS & Mapping** | Leaflet + OpenStreetMap-compatible layers, State → LGA → Ward → Polling Unit hierarchy, clustering, role-tiered coordinate redaction |
 | **Optional AI Service** | Python FastAPI (categorisation, summarisation, duplicate detection, Nigerian language translation assistance, anomaly flagging — strictly advisory) |
 | **Infrastructure** | Ubuntu Server LTS, Docker & Docker Compose, Nginx + TLS 1.3, S3-compatible object storage, encrypted off-site backups |
+
+### Visual Identity & Color Palette
+E-Mora uses a **Nigerian Green-White Civic Enterprise Palette** designed for high-contrast command-room readability while strictly avoiding any INEC or government-agency seal/endorsement imitation:
+- **Primary National Green:** `#008751` (Deep Forest `#005A36`)
+- **Crisp White & Warm Neutral:** `#FFFFFF` / `#F6F9F7`
+- **Dark Command Surface:** `#0B1510`
+- **Advisory Gold:** `#B4821E` | **Critical Crimson:** `#DC2626`
+- **Mandatory Banner:** *"E-Mora — Internal Party Observation System • Non-Official Data (Not Affiliated with INEC)"*
 
 ---
 
