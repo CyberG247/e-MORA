@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Domains\Compliance\Enums\AccountStatus;
 use App\Models\Concerns\HasPublicUuid;
 use Database\Factories\UserFactory;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,7 +17,7 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
-class User extends Authenticatable
+class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, HasPublicUuid, HasRoles, Notifiable, SoftDeletes;
@@ -124,5 +126,12 @@ class User extends Authenticatable
     public function hasMfaEnabled(): bool
     {
         return ! empty($this->mfa_secret) && $this->mfa_confirmed_at !== null;
+    }
+
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $this->isAccountActive()
+            && ! $this->hasRole('field_observer')
+            && $this->roles()->exists();
     }
 }

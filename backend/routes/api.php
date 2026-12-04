@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\IncidentController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\ObservationController;
 use App\Http\Controllers\Api\V1\ObserverController;
+use App\Http\Controllers\Api\V1\ReportExportController;
 use App\Http\Controllers\Api\V1\ResultDocumentController;
 use App\Http\Controllers\Api\V1\SyncController;
 use Illuminate\Support\Facades\Route;
@@ -62,6 +63,7 @@ Route::prefix('v1')->group(function (): void {
 
         Route::post('/sync/batch', [SyncController::class, 'batch']);
         Route::get('/dashboard/summary', [DashboardController::class, 'summary']);
+        Route::get('/reports/export', [ReportExportController::class, 'export']);
         Route::get('/gis/geojson', [GisController::class, 'geojson']);
 
         Route::get('/notifications', [NotificationController::class, 'index']);
