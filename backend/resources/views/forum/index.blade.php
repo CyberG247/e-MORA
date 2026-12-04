@@ -30,7 +30,7 @@
             flex-wrap: wrap;
             gap: 10px;
         }
-        .container { max-width: 960px; margin: 20px auto; padding: 0 16px; }
+        .container { max-width: 820px; margin: 18px auto; padding: 0 16px; }
         .btn-sos {
             background: #DC2626;
             color: #FFFFFF;

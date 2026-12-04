@@ -407,6 +407,7 @@ class ForumMessage {
     required this.body,
     required this.isPinned,
     required this.isMine,
+    this.authorId = 0,
     required this.authorName,
     required this.authorRole,
     this.authorObserverCode,
@@ -415,6 +416,7 @@ class ForumMessage {
     this.replyToExcerpt,
     required this.createdAt,
     required this.timeLabel,
+    this.dateLabel = 'Today',
   });
 
   final int id;
@@ -424,6 +426,7 @@ class ForumMessage {
   final String body;
   final bool isPinned;
   final bool isMine;
+  final int authorId;
   final String authorName;
   final String authorRole;
   final String? authorObserverCode;
@@ -432,6 +435,7 @@ class ForumMessage {
   final String? replyToExcerpt;
   final DateTime createdAt;
   final String timeLabel;
+  final String dateLabel;
 
   factory ForumMessage.fromJson(Map<String, dynamic> json) {
     final reply = json['reply_to'] as Map<String, dynamic>?;
@@ -443,6 +447,7 @@ class ForumMessage {
       body: (json['body'] ?? '') as String,
       isPinned: (json['is_pinned'] ?? false) as bool,
       isMine: (json['is_mine'] ?? false) as bool,
+      authorId: (json['author_id'] ?? 0) as int,
       authorName: (json['author_name'] ?? 'E-Mora Agent') as String,
       authorRole: (json['author_role'] ?? 'Field Observer') as String,
       authorObserverCode: json['author_observer_code'] as String?,
@@ -452,6 +457,7 @@ class ForumMessage {
       createdAt:
           DateTime.tryParse((json['created_at'] ?? '') as String) ?? DateTime.now(),
       timeLabel: (json['time_label'] ?? '') as String,
+      dateLabel: (json['date_label'] ?? 'Today') as String,
     );
   }
 }

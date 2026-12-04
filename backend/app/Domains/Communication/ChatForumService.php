@@ -268,6 +268,7 @@ class ChatForumService
             'is_pinned' => (bool) $message->is_pinned,
             'is_moderated_hidden' => (bool) $message->is_moderated_hidden,
             'is_mine' => (int) $message->user_id === (int) $viewer->id,
+            'author_id' => (int) $message->user_id,
             'author_name' => $author?->name ?? 'E-Mora Member',
             'author_role' => str_replace('_', ' ', ucwords($role, '_')),
             'author_observer_code' => $author?->observerProfile?->observer_code,
@@ -283,6 +284,11 @@ class ChatForumService
             'created_at' => $message->created_at?->toIso8601String(),
             'created_ago' => $message->created_at?->diffForHumans(),
             'time_label' => $message->created_at?->format('H:i'),
+            'date_label' => $message->created_at?->isToday()
+                ? 'Today'
+                : ($message->created_at?->isYesterday()
+                    ? 'Yesterday'
+                    : $message->created_at?->format('M j, Y')),
         ];
     }
 }
