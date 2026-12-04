@@ -18,6 +18,7 @@ window.EmoraForumWidget = (function () {
     const host = document.getElementById(containerId);
     if (!host) return null;
 
+    const mobileMode = Boolean(options.mobileMode);
     const height = options.height || '470px';
     let activeTopic = '';
     let messages = [];
@@ -27,30 +28,35 @@ window.EmoraForumWidget = (function () {
     let canModerate = false;
     let timerId = null;
 
+    const backBtnHtml = typeof options.onClose === 'function'
+      ? `<button type="button" class="emora-mobile-close-btn" aria-label="Close mobile forum" title="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>`
+      : '';
+
     host.innerHTML = `
-      <div id="emora-agents-forum" class="emora-wa-shell">
-        <div class="emora-wa-header">
-          <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+      <div id="${mobileMode ? 'emora-agents-forum-mobile' : 'emora-agents-forum'}" class="emora-wa-shell">
+        <div class="emora-wa-header" style="${mobileMode ? 'padding:8px 12px;' : ''}">
+          <div style="display:flex;align-items:center;gap:${mobileMode ? '8px' : '12px'};min-width:0;flex:1;">
+            ${backBtnHtml}
             <div style="position:relative;flex-shrink:0;">
-              <img src="/assets/apc-logo.png" alt="APC Logo" style="width:40px;height:36px;border-radius:10px;object-fit:cover;border:1px solid #E2E8F0;" />
-              <span style="position:absolute;bottom:-1px;right:-2px;width:10px;height:10px;border-radius:9999px;background:#3BA656;border:2px solid #FFFFFF;"></span>
+              <img src="/assets/apc-logo.png" alt="APC Logo" style="width:${mobileMode ? '34px' : '40px'};height:${mobileMode ? '32px' : '36px'};border-radius:10px;object-fit:cover;border:1px solid #E2E8F0;" />
+              <span style="position:absolute;bottom:-1px;right:-2px;width:9px;height:9px;border-radius:9999px;background:#3BA656;border:2px solid #FFFFFF;"></span>
             </div>
             <div style="min-width:0;">
-              <div style="font-size:15px;font-weight:800;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-                Jigawa State Polling Agents General Forum
+              <div style="font-size:${mobileMode ? '13.5px' : '15px'};font-weight:800;color:#111827;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                ${mobileMode ? 'Jigawa Agents Forum' : 'Jigawa State Polling Agents General Forum'}
               </div>
-              <div style="font-size:12px;color:#3BA656;font-weight:700;">
-                Online &bull; <span class="emora-forum-participants">0</span> Active Members across 27 LGAs
+              <div style="font-size:${mobileMode ? '11px' : '12px'};color:#3BA656;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                Online &bull; <span class="emora-forum-participants">0</span> ${mobileMode ? 'Agents (27 LGAs)' : 'Active Members across 27 LGAs'}
               </div>
             </div>
           </div>
-          <div style="display:flex;align-items:center;gap:6px;">
-            <button type="button" class="apc-btn apc-btn-outline emora-toggle-topics" style="padding:6px 10px;font-size:12px;">Topics</button>
-            <button type="button" class="apc-btn apc-btn-outline emora-refresh-chat" style="padding:6px 10px;font-size:12px;">Refresh</button>
+          <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+            <button type="button" class="apc-btn apc-btn-outline emora-toggle-topics" style="padding:${mobileMode ? '5px 8px' : '6px 10px'};font-size:${mobileMode ? '11px' : '12px'};">Topics</button>
+            <button type="button" class="apc-btn apc-btn-outline emora-refresh-chat" style="padding:${mobileMode ? '5px 8px' : '6px 10px'};font-size:${mobileMode ? '11px' : '12px'};" title="Refresh chat">${mobileMode ? '&#8635;' : 'Refresh'}</button>
           </div>
         </div>
 
-        <div style="background:#FFFBEB;border-bottom:1px solid #FDE68A;color:#78350F;padding:5px 14px;font-size:11px;font-weight:600;text-align:center;">
+        <div style="background:#FFFBEB;border-bottom:1px solid #FDE68A;color:#78350F;padding:5px 12px;font-size:${mobileMode ? '10.5px' : '11px'};font-weight:600;text-align:center;">
           Internal APC Non-Official Polling Agents Group Chat &bull; Never share voter choices or unverified allegations as facts.
         </div>
 
@@ -73,10 +79,10 @@ window.EmoraForumWidget = (function () {
           <div class="emora-forum-error" style="color:#E62B34;font-size:11.5px;font-weight:700;margin-bottom:4px;"></div>
           <form class="emora-forum-form" style="display:flex;align-items:flex-end;gap:8px;">
             <div class="emora-wa-pill">
-              <select class="emora-topic-select" style="border:0;background:#F0F2F5;color:#267D3E;font-size:11px;font-weight:700;border-radius:999px;padding:4px 8px;outline:none;max-width:128px;">
+              <select class="emora-topic-select" style="border:0;background:#F0F2F5;color:#267D3E;font-size:11px;font-weight:700;border-radius:999px;padding:4px 8px;outline:none;max-width:${mobileMode ? '104px' : '128px'};">
                 ${Object.entries(TOPICS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}
               </select>
-              <textarea rows="1" maxlength="2000" required placeholder="Type a message" class="emora-forum-input" style="flex:1;border:0;outline:none;background:transparent;font-size:14px;padding:7px 4px;resize:none;"></textarea>
+              <textarea rows="1" maxlength="2000" required placeholder="Type a message" class="emora-forum-input" style="flex:1;min-width:0;border:0;outline:none;background:transparent;font-size:14px;padding:7px 4px;resize:none;"></textarea>
             </div>
             <button type="submit" title="Send" class="emora-wa-send-btn">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
@@ -244,6 +250,9 @@ window.EmoraForumWidget = (function () {
         }
 
         if (messages.length > 0) lastMessageId = Math.max(...messages.map((m) => Number(m.id)));
+        if (typeof options.onCountChange === 'function') {
+          options.onCountChange(messages.length);
+        }
         if (fullReload || incoming.length > 0 || messages.length === 0) {
           renderFeed();
           if (fullReload) feedEl.scrollTop = feedEl.scrollHeight;
@@ -251,6 +260,9 @@ window.EmoraForumWidget = (function () {
       } catch (_) {}
     }
 
+    host.querySelector('.emora-mobile-close-btn')?.addEventListener('click', () => {
+      if (typeof options.onClose === 'function') options.onClose();
+    });
     host.querySelector('.emora-toggle-topics')?.addEventListener('click', () => {
       topicsBar.style.display = topicsBar.style.display === 'none' ? 'flex' : 'none';
     });
@@ -300,8 +312,211 @@ window.EmoraForumWidget = (function () {
 
     loadMessages(true);
     timerId = window.setInterval(() => loadMessages(false), 3500);
-    return { reload: () => loadMessages(true), destroy: () => clearInterval(timerId) };
+    return {
+      reload: () => loadMessages(true),
+      focusInput: () => inputEl?.focus(),
+      destroy: () => clearInterval(timerId),
+    };
   }
 
-  return { mount };
+  let activeFloatingController = null;
+
+  function mountFloating(options = {}) {
+    if (activeFloatingController) {
+      const existingFab = document.getElementById('emora-forum-fab');
+      const existingModal = document.getElementById('emora-forum-mobile-modal');
+      if (existingFab && existingModal) {
+        const bottomOffset = options.bottomOffset || '22px';
+        existingFab.style.setProperty('--fab-bottom', bottomOffset);
+        existingModal.style.setProperty('--fab-bottom', bottomOffset);
+        return activeFloatingController;
+      }
+    }
+
+    const bottomOffset = options.bottomOffset || '22px';
+    const allowGuestLogin = options.allowGuestLogin !== false;
+    let mountedChat = null;
+    let isOpen = false;
+    let badgeTimer = null;
+
+    const nowClock = () => {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    };
+
+    const fab = document.createElement('button');
+    fab.id = 'emora-forum-fab';
+    fab.type = 'button';
+    fab.className = 'emora-forum-fab';
+    fab.setAttribute('aria-label', 'Open Agents Group Forum');
+    fab.setAttribute('aria-expanded', 'false');
+    fab.style.setProperty('--fab-bottom', bottomOffset);
+    fab.innerHTML = `
+      <span class="emora-forum-fab-dot" aria-hidden="true"></span>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-3 11H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+      <span>Agents Forum</span>
+      <span id="emora-forum-fab-badge" class="emora-forum-fab-badge">0</span>
+    `;
+
+    const modal = document.createElement('div');
+    modal.id = 'emora-forum-mobile-modal';
+    modal.className = 'emora-mobile-chat-modal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-label', 'Jigawa State Polling Agents Group Forum');
+    modal.style.setProperty('--fab-bottom', bottomOffset);
+    modal.innerHTML = `
+      <div class="emora-mobile-statusbar">
+        <span class="emora-mobile-clock">${nowClock()}</span>
+        <div class="emora-mobile-notch" aria-hidden="true"></div>
+        <span style="display:inline-flex;align-items:center;gap:4px;" aria-hidden="true">
+          <svg width="13" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M2 22h20V2z"/></svg>
+          <svg width="16" height="11" viewBox="0 0 26 14" fill="none"><rect x="1" y="2" width="21" height="10" rx="2" stroke="currentColor" stroke-width="2"/><rect x="3" y="4" width="15" height="6" rx="1" fill="#3BA656"/><rect x="23" y="5" width="2" height="4" rx="1" fill="currentColor"/></svg>
+        </span>
+      </div>
+      <div id="emora-floating-forum-body" style="flex:1;min-height:0;display:flex;flex-direction:column;"></div>
+    `;
+
+    document.body.appendChild(fab);
+    document.body.appendChild(modal);
+
+    const badgeEl = document.getElementById('emora-forum-fab-badge');
+    const bodyEl = document.getElementById('emora-floating-forum-body');
+    const clockEl = modal.querySelector('.emora-mobile-clock');
+
+    function updateBadge(count) {
+      if (badgeEl) badgeEl.textContent = String(count || 0);
+    }
+
+    async function refreshBadgeSilently() {
+      try {
+        const res = await fetch('/api/v1/forum/messages', { headers: { Accept: 'application/json' } });
+        if (!res.ok) return;
+        const data = (await res.json()).data || {};
+        updateBadge(Array.isArray(data.messages) ? data.messages.length : 0);
+      } catch (_) {}
+    }
+
+    function renderGuestLogin() {
+      if (mountedChat) {
+        mountedChat.destroy();
+        mountedChat = null;
+      }
+      bodyEl.innerHTML = `
+        <div style="display:flex;flex-direction:column;height:100%;background:#F5F8FB;">
+          <div class="emora-wa-header" style="padding:10px 14px;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <button type="button" class="emora-mobile-close-btn" id="emora-float-guest-close" aria-label="Close mobile forum">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
+              <img src="/assets/apc-logo.png" alt="APC Logo" style="width:32px;height:30px;border-radius:8px;object-fit:cover;border:1px solid #E2E8F0;" />
+              <div style="font-size:13.5px;font-weight:800;color:#111827;">Agents Group Forum</div>
+            </div>
+          </div>
+          <div style="padding:20px 18px;overflow-y:auto;flex:1;">
+            <span class="apc-pill apc-pill-blue" style="margin-bottom:10px;">MOBILE CHAT LOGIN</span>
+            <h3 style="margin:0 0 6px;font-size:18px;color:#111827;">Sign In to Polling Agents Chat</h3>
+            <p style="margin:0 0 14px;font-size:12.5px;color:#526071;">Connect directly with APC polling agents across all 27 Jigawa LGAs.</p>
+            <div id="emora-float-login-err" style="display:none;background:#FEF2F2;color:#C51D25;padding:9px;border-radius:8px;font-size:12px;margin-bottom:10px;"></div>
+            <form id="emora-float-login-form" style="display:grid;gap:10px;">
+              <input id="emora-float-email" type="email" class="apc-input" value="observer.dutse@emora.local" required />
+              <input id="emora-float-password" type="password" class="apc-input" value="Emora@2026!Secure" required />
+              <button type="submit" class="apc-btn apc-btn-green" style="padding:11px;">Open Agents Group Chat</button>
+            </form>
+          </div>
+        </div>
+      `;
+      document.getElementById('emora-float-guest-close')?.addEventListener('click', close);
+      document.getElementById('emora-float-login-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const err = document.getElementById('emora-float-login-err');
+        err.style.display = 'none';
+        const res = await fetch('/api/v1/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            email: document.getElementById('emora-float-email').value,
+            password: document.getElementById('emora-float-password').value,
+            device_name: 'floating-mobile-forum',
+          }),
+        });
+        if (!res.ok) {
+          const d = await res.json().catch(() => ({}));
+          err.textContent = d.message || 'Sign-in failed.';
+          err.style.display = 'block';
+          return;
+        }
+        await ensureForumLoaded();
+      });
+    }
+
+    async function ensureForumLoaded() {
+      const res = await fetch('/api/v1/auth/me', { headers: { Accept: 'application/json' } });
+      if (!res.ok) {
+        if (allowGuestLogin) renderGuestLogin();
+        else bodyEl.innerHTML = '<div style="padding:24px;text-align:center;color:#526071;font-size:13px;">Sign in required to join Agents Group Forum.</div>';
+        return;
+      }
+      if (!mountedChat) {
+        mountedChat = mount('emora-floating-forum-body', {
+          mobileMode: true,
+          onClose: close,
+          onCountChange: updateBadge,
+        });
+      } else {
+        await mountedChat.reload();
+      }
+      window.setTimeout(() => mountedChat?.focusInput(), 60);
+    }
+
+    async function open() {
+      if (clockEl) clockEl.textContent = nowClock();
+      isOpen = true;
+      modal.classList.add('open');
+      fab.setAttribute('aria-expanded', 'true');
+      await ensureForumLoaded();
+    }
+
+    function close() {
+      isOpen = false;
+      modal.classList.remove('open');
+      fab.setAttribute('aria-expanded', 'false');
+    }
+
+    function toggle() {
+      if (isOpen) close();
+      else open();
+    }
+
+    function onKeyDown(e) {
+      if (e.key === 'Escape' && isOpen) close();
+    }
+
+    fab.addEventListener('click', toggle);
+    document.addEventListener('keydown', onKeyDown);
+    refreshBadgeSilently();
+    badgeTimer = window.setInterval(refreshBadgeSilently, 10000);
+
+    function destroy() {
+      document.removeEventListener('keydown', onKeyDown);
+      if (badgeTimer) clearInterval(badgeTimer);
+      if (mountedChat) {
+        mountedChat.destroy();
+        mountedChat = null;
+      }
+      fab.remove();
+      modal.remove();
+      activeFloatingController = null;
+    }
+
+    activeFloatingController = {
+      open,
+      close,
+      toggle,
+      reload: () => (mountedChat ? mountedChat.reload() : refreshBadgeSilently()),
+      destroy,
+    };
+    return activeFloatingController;
+  }
+
+  return { mount, mountFloating };
 })();

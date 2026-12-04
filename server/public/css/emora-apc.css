@@ -332,3 +332,150 @@ table.apc-table td {
   border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer;
 }
 .emora-topic-active { background: var(--apc-green); color: #FFFFFF; border-color: var(--apc-green); }
+
+/* Floating Agents Group Forum Launcher & Mobile Phone View */
+@keyframes emora-mobile-pop {
+  from { opacity: 0; transform: translateY(18px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.emora-forum-fab {
+  position: fixed;
+  right: 22px;
+  bottom: var(--fab-bottom, 22px);
+  z-index: 9990;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: 2px solid #FFFFFF;
+  border-radius: 9999px;
+  padding: 11px 18px;
+  background: linear-gradient(135deg, var(--apc-green) 0%, var(--apc-green-deep) 100%);
+  color: #FFFFFF;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 12px 28px rgba(38, 125, 62, 0.36);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.emora-forum-fab:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px rgba(38, 125, 62, 0.44);
+}
+
+.emora-forum-fab-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  background: #6EE7B7;
+  box-shadow: 0 0 0 3px rgba(110, 231, 183, 0.28);
+}
+
+.emora-forum-fab-badge {
+  background: var(--apc-red);
+  color: #FFFFFF;
+  border: 1.5px solid #FFFFFF;
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 800;
+  min-width: 22px;
+  text-align: center;
+}
+
+.emora-mobile-chat-modal {
+  position: fixed;
+  right: 22px;
+  bottom: calc(var(--fab-bottom, 22px) + 64px);
+  width: 390px;
+  max-width: calc(100vw - 24px);
+  height: 670px;
+  max-height: calc(100vh - 104px);
+  z-index: 9995;
+  border-radius: 34px;
+  border: 6px solid #111827;
+  background: #EFEAE2;
+  box-shadow: 0 24px 60px rgba(17, 24, 39, 0.34);
+  overflow: hidden;
+  display: none;
+  flex-direction: column;
+}
+
+.emora-mobile-chat-modal.open {
+  display: flex;
+  animation: emora-mobile-pop 0.18s ease-out;
+}
+
+@media (max-width: 480px) {
+  .emora-mobile-chat-modal {
+    inset: 8px;
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: none;
+    border-radius: 22px;
+  }
+}
+
+.emora-mobile-statusbar {
+  background: #FFFFFF;
+  padding: 8px 18px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 800;
+  color: #111827;
+  flex-shrink: 0;
+}
+
+.emora-mobile-notch {
+  width: 96px;
+  height: 18px;
+  border-radius: 999px;
+  background: #111827;
+}
+
+.emora-mobile-chat-modal .emora-wa-shell,
+.emora-mobile-frame-standalone .emora-wa-shell {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.emora-mobile-chat-modal .emora-wa-canvas,
+.emora-mobile-frame-standalone .emora-wa-canvas {
+  flex: 1;
+  min-height: 0;
+  height: auto !important;
+}
+
+.emora-mobile-frame-standalone {
+  max-width: 390px;
+  height: 680px;
+  max-height: calc(100vh - 140px);
+  margin: 0 auto;
+  border-radius: 34px;
+  border: 6px solid #111827;
+  background: #EFEAE2;
+  box-shadow: 0 24px 60px rgba(17, 24, 39, 0.24);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.emora-mobile-close-btn {
+  border: 0;
+  background: transparent;
+  color: #111827;
+  padding: 4px 6px 4px 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}

@@ -271,15 +271,15 @@ void main() {
     expect(repo.incidents.first.severity, 'critical');
     expect(repo.incidents.first.immediateSafetyConcern, isTrue);
 
-    // Navigate back to Dashboard via BottomNav and open Agents Group Forum
+    // Navigate back to Dashboard via BottomNav and open Agents Group Forum via Floating Button
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const Key('tile_agents_forum')));
+    expect(find.byKey(const Key('fab_agents_forum')), findsOneWidget);
+    await tester.tap(find.byKey(const Key('fab_agents_forum')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('tile_agents_forum')));
-    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('fab_agents_forum')), findsNothing);
 
     expect(find.textContaining('BVAS functioning normally in Hadejia PU-01.'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('forum_message_field')), 'Confirmed calm queues in Dutse as well.');

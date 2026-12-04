@@ -40,13 +40,21 @@
       </form>
     </section>
 
-    <div id="standalone-forum-mount"></div>
+    <div id="forum-mobile-shell" class="emora-mobile-frame-standalone" style="display:none;">
+      <div class="emora-mobile-statusbar">
+        <span>09:41</span>
+        <div class="emora-mobile-notch" aria-hidden="true"></div>
+        <span>5G &bull; 100%</span>
+      </div>
+      <div id="standalone-forum-mount" style="flex:1;min-height:0;display:flex;flex-direction:column;"></div>
+    </div>
   </main>
 
   <script src="/js/forum-widget.js"></script>
   <script>
     (async function () {
       const loginCard = document.getElementById('forum-login-card');
+      const mobileShell = document.getElementById('forum-mobile-shell');
       const mountEl = document.getElementById('standalone-forum-mount');
       const logoutBtn = document.getElementById('forum-logout-btn');
       const subEl = document.getElementById('forum-user-sub');
@@ -55,15 +63,17 @@
         const res = await fetch('/api/v1/auth/me', { headers: { Accept: 'application/json' } });
         if (!res.ok) {
           loginCard.style.display = 'block';
+          mobileShell.style.display = 'none';
           mountEl.innerHTML = '';
           logoutBtn.style.display = 'none';
           return;
         }
         const u = (await res.json()).data;
         loginCard.style.display = 'none';
+        mobileShell.style.display = 'flex';
         logoutBtn.style.display = 'inline-flex';
         subEl.textContent = `${u.name} (${u.observer_profile?.observer_code || u.role})`;
-        window.EmoraForumWidget.mount('standalone-forum-mount', { height: '540px' });
+        window.EmoraForumWidget.mount('standalone-forum-mount', { mobileMode: true });
       }
 
       document.getElementById('forum-login-form').addEventListener('submit', async (e) => {

@@ -1,6 +1,6 @@
 (function () {
   let currentUser = null;
-  let forumMounted = false;
+  let floatingForum = null;
 
   const loginSec = document.getElementById('admin-login-section');
   const workspaceEl = document.getElementById('admin-workspace');
@@ -13,16 +13,17 @@
   }
 
   function switchTab(tabName) {
+    if (tabName === 'forum') {
+      if (floatingForum) floatingForum.open();
+      return;
+    }
+
     document.querySelectorAll('.cr-nav-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === tabName));
     document.querySelectorAll('.cr-tab').forEach((t) => t.classList.toggle('active', t.id === `tab-${tabName}`));
 
     if (tabName === 'dashboard') loadDashboard();
     if (tabName === 'gis') window.EmoraGisMap.init('emora-gis-map');
     if (tabName === 'sos') loadSosTable();
-    if (tabName === 'forum' && !forumMounted) {
-      window.EmoraForumWidget.mount('admin-forum-mount', { height: '520px' });
-      forumMounted = true;
-    }
     if (tabName === 'incidents') loadIncidents();
     if (tabName === 'observations') loadObservations();
     if (tabName === 'evidence') loadEvidence();
@@ -241,9 +242,16 @@
       }
     });
 
+    floatingForum = window.EmoraForumWidget.mountFloating({
+      bottomOffset: '74px',
+      allowGuestLogin: false,
+    });
+
     if (location.pathname.includes('gis-operational-map')) switchTab('gis');
-    else if (location.pathname.includes('polling-agents-forum')) switchTab('forum');
-    else switchTab('dashboard');
+    else if (location.pathname.includes('polling-agents-forum')) {
+      switchTab('dashboard');
+      floatingForum.open();
+    } else switchTab('dashboard');
   }
 
   document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
@@ -269,6 +277,10 @@
 
   logoutBtn.addEventListener('click', async () => {
     window.EmoraAlarmMonitor.stop();
+    if (floatingForum) {
+      floatingForum.destroy();
+      floatingForum = null;
+    }
     await fetch('/api/v1/auth/logout', { method: 'POST' });
     location.reload();
   });

@@ -86,7 +86,7 @@
         <div style="display:flex;gap:12px;flex-wrap:wrap;">
           <a href="/admin" class="apc-btn" style="background:#FFFFFF;color:#267D3E;">Open Admin Control Room</a>
           <a href="/emergency" class="apc-btn apc-btn-red">Polling Agent SOS Portal</a>
-          <a href="/forum" class="apc-btn" style="background:#111827;color:#FFFFFF;">Open Agents Group Chat</a>
+          <button id="landing-open-forum-btn" type="button" class="apc-btn" style="background:#111827;color:#FFFFFF;">Open Agents Group Chat</button>
         </div>
       </div>
 
@@ -138,5 +138,16 @@
   <footer style="background:#111827;color:#E2E8F0;padding:22px;text-align:center;font-size:12.5px;">
     &copy; 2026 SecureNet Infrastructure Consult Limited &bull; E-Mora APC Internal Observation Platform &bull; Non-Official Data Only
   </footer>
+
+  <script src="/js/forum-widget.js"></script>
+  <script>
+    (function () {
+      const floatingForum = window.EmoraForumWidget.mountFloating({
+        bottomOffset: '22px',
+        allowGuestLogin: true,
+      });
+      document.getElementById('landing-open-forum-btn')?.addEventListener('click', () => floatingForum.open());
+    })();
+  </script>
 </body>
 </html>

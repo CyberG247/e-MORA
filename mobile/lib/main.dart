@@ -160,6 +160,19 @@ class _FieldShellState extends State<_FieldShell> {
           Expanded(child: _buildScreen()),
         ],
       ),
+      floatingActionButton: _currentRoute == 'agents_forum'
+          ? null
+          : FloatingActionButton.extended(
+              key: const Key('fab_agents_forum'),
+              backgroundColor: EmoraPalette.primaryGreen,
+              foregroundColor: EmoraPalette.crispWhite,
+              icon: const Icon(Icons.forum_rounded),
+              label: const Text(
+                'Agents Forum',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+              onPressed: () => setState(() => _currentRoute = 'agents_forum'),
+            ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: switch (_currentRoute) {
           'dashboard' => 0,
