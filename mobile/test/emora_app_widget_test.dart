@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:emora_field/main.dart';
+import 'package:emora_field/models/field_models.dart';
 import 'package:emora_field/services/emora_api_client.dart';
 import 'package:emora_field/services/offline_queue_repository.dart';
 import 'package:emora_field/services/secure_key_store.dart';
@@ -96,6 +97,8 @@ void main() {
     expect(find.textContaining('Ibrahim Field Observer'), findsOneWidget);
 
     // Navigate to Submit Observation and save offline
+    await tester.ensureVisible(find.byKey(const Key('tile_submit_observation')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('tile_submit_observation')));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -284,5 +287,116 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Confirmed calm queues in Dutse as well.'), findsOneWidget);
+  });
+
+  testWidgets('Election-day checklist and non-official Form EC8A result sheet flow', (tester) async {
+    Map<String, dynamic>? postedResultPayload;
+
+    final mockHttp = MockClient((req) async {
+      if (req.url.path == '/api/v1/auth/login') {
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'token': 'sanctum-token-results',
+              'user': {
+                'public_id': 'user-uuid-res',
+                'name': 'Ibrahim Field Observer',
+                'email': 'observer.dutse@emora.local',
+                'assigned_state_id': 1,
+                'assigned_lga_id': 6,
+                'assigned_ward_id': 11,
+              }
+            }
+          }),
+          200,
+        );
+      }
+      if (req.url.path == '/api/v1/observers/my-assignment') {
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'observer_code': 'EMR-JG-0001',
+              'state': {'id': 1, 'name': 'Jigawa'},
+              'lga': {'id': 6, 'name': 'Dutse'},
+              'ward': {'id': 11, 'name': 'Kachi'},
+              'polling_unit': {'id': 10, 'name': 'Kachi Primary School PU-01'},
+              'coordinator': {'name': 'Zonal Supervisor Dutse', 'phone': '+2348000000001'},
+            }
+          }),
+          200,
+        );
+      }
+      if (req.url.path == '/api/v1/result-documents' && req.method == 'POST') {
+        postedResultPayload = jsonDecode(req.body) as Map<String, dynamic>;
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'id': 99,
+              'discrepancy_flag': 0,
+              'verification_status': 'pending_review',
+            }
+          }),
+          201,
+        );
+      }
+      return http.Response(jsonEncode({'data': []}), 200);
+    });
+
+    final repo = OfflineQueueRepository(
+      keyStore: InMemoryKeyStore(),
+      useDiskPersistence: false,
+    );
+    final api = EmoraApiClient(baseUrl: 'https://emora.example.ng', httpClient: mockHttp);
+    final controller = AppController(
+      repository: repo,
+      apiClient: api,
+      offlineModeDefault: false,
+    );
+
+    await tester.pumpWidget(EmoraFieldApp(controller: controller));
+    await tester.enterText(find.byKey(const Key('login_password_field')), 'Emora@2026!Secure');
+    await tester.tap(find.byKey(const Key('login_submit_button')));
+    await tester.pumpAndSettle();
+
+    // Open Election-Day Checklist and mark first milestone complete
+    await tester.ensureVisible(find.byKey(const Key('tile_polling_checklist')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('tile_polling_checklist')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('checklist_item_arrival_setup')));
+    await tester.pumpAndSettle();
+    expect(controller.completedChecklistCount, 1);
+
+    // Return Home and open Non-Official EC8A Result Sheet
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('tile_submit_result')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('tile_submit_result')));
+    await tester.pumpAndSettle();
+
+    // Verify over-voting warning appears when totals exceed accredited voters
+    await tester.enterText(find.byKey(const Key('result_accredited_field')), '80');
+    await tester.enterText(find.byKey(const Key('result_apc_field')), '70');
+    await tester.enterText(find.byKey(const Key('result_pdp_field')), '20');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('WARNING: Total Valid Votes (90) exceeds Accredited Voters (80).'), findsOneWidget);
+
+    // Correct accredited voters to 100, verify warning clears, and submit online
+    await tester.enterText(find.byKey(const Key('result_accredited_field')), '100');
+    await tester.pumpAndSettle();
+    expect(find.textContaining('WARNING: Total Valid Votes'), findsNothing);
+
+    await tester.ensureVisible(find.byKey(const Key('submit_result_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('submit_result_button')));
+    await tester.pumpAndSettle();
+
+    expect(postedResultPayload, isNotNull);
+    expect(postedResultPayload!['polling_unit_id'], 10);
+    expect(postedResultPayload!['accredited_voters_observed'], 100);
+    expect(postedResultPayload!['total_valid_votes_observed'], 90);
+    expect(controller.resultSubmissions.length, 1);
+    expect(controller.resultSubmissions.first.syncState, SyncState.synced);
   });
 }

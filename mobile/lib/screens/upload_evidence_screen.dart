@@ -66,8 +66,13 @@ class _UploadEvidenceScreenState extends State<UploadEvidenceScreen> {
                 ElevatedButton.icon(
                   key: const Key('queue_evidence_button'),
                   onPressed: () async {
-                    final sampleBytes = utf8.encode(
+                    final noteBytes = utf8.encode(
                         'E-Mora evidence payload ${_filenameCtrl.text} ${DateTime.now().toIso8601String()}');
+                    final sampleBytes = <int>[
+                      0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00, 0x01,
+                      ...noteBytes,
+                      0xFF, 0xD9,
+                    ];
                     await widget.controller.queueEvidence(
                       filename: _filenameCtrl.text.trim(),
                       mimeType: 'image/jpeg',

@@ -55,6 +55,7 @@ class ObserverAssignment {
     required this.lgaName,
     required this.wardName,
     required this.pollingUnitName,
+    this.pollingUnitId,
     required this.trainingStatus,
     required this.operationalStatus,
     this.coordinatorName,
@@ -66,6 +67,7 @@ class ObserverAssignment {
   final String lgaName;
   final String wardName;
   final String pollingUnitName;
+  final int? pollingUnitId;
   final String trainingStatus;
   final String operationalStatus;
   final String? coordinatorName;
@@ -85,6 +87,8 @@ class ObserverAssignment {
         pollingUnitName:
             ((json['polling_unit'] as Map<String, dynamic>?)?['name'] ??
                 'Assigned Station') as String,
+        pollingUnitId:
+            (json['polling_unit'] as Map<String, dynamic>?)?['id'] as int?,
         trainingStatus: (json['training_status'] ?? 'completed') as String,
         operationalStatus: (json['operational_status'] ?? 'active') as String,
         coordinatorName:
@@ -460,4 +464,83 @@ class ForumMessage {
       dateLabel: (json['date_label'] ?? 'Today') as String,
     );
   }
+}
+
+class PollingChecklistItem {
+  const PollingChecklistItem({
+    required this.key,
+    required this.scheduledTime,
+    required this.title,
+    required this.description,
+    this.completed = false,
+    this.completedAt,
+  });
+
+  final String key;
+  final String scheduledTime;
+  final String title;
+  final String description;
+  final bool completed;
+  final DateTime? completedAt;
+
+  PollingChecklistItem copyWith({bool? completed, DateTime? completedAt}) =>
+      PollingChecklistItem(
+        key: key,
+        scheduledTime: scheduledTime,
+        title: title,
+        description: description,
+        completed: completed ?? this.completed,
+        completedAt: completedAt ?? this.completedAt,
+      );
+}
+
+class LocalResultSubmission {
+  const LocalResultSubmission({
+    required this.clientUuid,
+    required this.pollingUnitId,
+    required this.electionType,
+    required this.accreditedVotersObserved,
+    required this.apcVotes,
+    required this.pdpVotes,
+    required this.nnppVotes,
+    required this.lpVotes,
+    required this.otherVotes,
+    required this.submittedAt,
+    this.syncState = SyncState.queued,
+    this.discrepancyFlag = false,
+    this.discrepancyNotes,
+  });
+
+  final String clientUuid;
+  final int pollingUnitId;
+  final String electionType;
+  final int accreditedVotersObserved;
+  final int apcVotes;
+  final int pdpVotes;
+  final int nnppVotes;
+  final int lpVotes;
+  final int otherVotes;
+  final DateTime submittedAt;
+  final SyncState syncState;
+  final bool discrepancyFlag;
+  final String? discrepancyNotes;
+
+  int get totalValidVotes => apcVotes + pdpVotes + nnppVotes + lpVotes + otherVotes;
+
+  bool get hasOverVotingWarning =>
+      accreditedVotersObserved > 0 && totalValidVotes > accreditedVotersObserved;
+
+  Map<String, dynamic> toApiPayload() => {
+        'polling_unit_id': pollingUnitId,
+        'election_type': electionType,
+        'accredited_voters_observed': accreditedVotersObserved,
+        'total_valid_votes_observed': totalValidVotes,
+        'party_tallies': {
+          'APC': apcVotes,
+          'PDP': pdpVotes,
+          'NNPP': nnppVotes,
+          'LP': lpVotes,
+          'OTHERS': otherVotes,
+        },
+      };
 }

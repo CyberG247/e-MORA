@@ -28,6 +28,57 @@ class AppController extends ChangeNotifier {
   ObserverAssignment? assignment;
   List<ForumMessage> forumMessages = [];
   bool forumCanPost = true;
+  List<LocalResultSubmission> resultSubmissions = [];
+  List<PollingChecklistItem> checklistItems = _defaultChecklist();
+
+  static List<PollingChecklistItem> _defaultChecklist() => const [
+        PollingChecklistItem(
+          key: 'arrival_setup',
+          scheduledTime: '07:30 WAT',
+          title: 'Agent Check-In & Perimeter Verification',
+          description: 'Confirm safe observation position outside INEC restricted table.',
+        ),
+        PollingChecklistItem(
+          key: 'materials_arrival',
+          scheduledTime: '08:00 WAT',
+          title: 'Materials & BVAS Arrival Check',
+          description: 'Verify INEC personnel, BVAS devices, and ballot boxes arrived calmly.',
+        ),
+        PollingChecklistItem(
+          key: 'voting_commenced',
+          scheduledTime: '08:30 WAT',
+          title: 'Accreditation & Voting Commenced',
+          description: 'Record official start time of accreditation and voter queue order.',
+        ),
+        PollingChecklistItem(
+          key: 'midday_check',
+          scheduledTime: '12:00 WAT',
+          title: 'Midday Queue & Security Update',
+          description: 'Confirm calm process, accessibility support, and BVAS uptime.',
+        ),
+        PollingChecklistItem(
+          key: 'voting_closed',
+          scheduledTime: '14:30 WAT',
+          title: 'Close of Poll & Queue Cutoff',
+          description: 'Confirm orderly voting close with last eligible voters attended.',
+        ),
+        PollingChecklistItem(
+          key: 'counting_done',
+          scheduledTime: '16:00 WAT',
+          title: 'Counting Completed & Form EC8A Ready',
+          description: 'Observe public sorting/counting and submit non-official EC8A log.',
+        ),
+      ];
+
+  String get serverBaseUrl => _api.baseUrl;
+  void updateServerBaseUrl(String url) {
+    _api.updateBaseUrl(url);
+    statusMessage = 'Server URL updated to ${_api.baseUrl}';
+    notifyListeners();
+  }
+
+  int get completedChecklistCount =>
+      checklistItems.where((c) => c.completed).length;
   List<AppNotification> notifications = [
     AppNotification(
       id: 'welcome-1',
@@ -273,6 +324,97 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> toggleChecklistItem(String key) async {
+    final idx = checklistItems.indexWhere((c) => c.key == key);
+    if (idx == -1) return;
+    final current = checklistItems[idx];
+    final nextState = !current.completed;
+    final updated = List<PollingChecklistItem>.from(checklistItems);
+    updated[idx] = current.copyWith(
+      completed: nextState,
+      completedAt: nextState ? DateTime.now().toUtc() : null,
+    );
+    checklistItems = updated;
+    notifyListeners();
+
+    if (nextState) {
+      await submitObservation(
+        category: 'checklist_milestone',
+        urgency: 'low',
+        description:
+            '[Checklist ${current.scheduledTime}] ${current.title}: ${current.description}',
+        locationConsentGranted: false,
+      );
+    }
+  }
+
+  Future<bool> submitResultSheet({
+    required String electionType,
+    required int accreditedVotersObserved,
+    required int apcVotes,
+    required int pdpVotes,
+    required int nnppVotes,
+    required int lpVotes,
+    required int otherVotes,
+  }) async {
+    final puId = assignment?.pollingUnitId ?? 10;
+    var item = LocalResultSubmission(
+      clientUuid: _uuid.v4(),
+      pollingUnitId: puId,
+      electionType: electionType,
+      accreditedVotersObserved: accreditedVotersObserved,
+      apcVotes: apcVotes,
+      pdpVotes: pdpVotes,
+      nnppVotes: nnppVotes,
+      lpVotes: lpVotes,
+      otherVotes: otherVotes,
+      submittedAt: DateTime.now().toUtc(),
+      syncState: SyncState.queued,
+    );
+
+    if (isOnline && isAuthenticated) {
+      isBusy = true;
+      notifyListeners();
+      try {
+        final serverRow = await _api.submitResultDocument(
+          token: session!.token,
+          submission: item,
+        );
+        final discrepancy = (serverRow['discrepancy_flag'] ?? 0) == 1 ||
+            serverRow['discrepancy_flag'] == true;
+        item = LocalResultSubmission(
+          clientUuid: item.clientUuid,
+          pollingUnitId: item.pollingUnitId,
+          electionType: item.electionType,
+          accreditedVotersObserved: item.accreditedVotersObserved,
+          apcVotes: item.apcVotes,
+          pdpVotes: item.pdpVotes,
+          nnppVotes: item.nnppVotes,
+          lpVotes: item.lpVotes,
+          otherVotes: item.otherVotes,
+          submittedAt: item.submittedAt,
+          syncState: SyncState.synced,
+          discrepancyFlag: discrepancy,
+          discrepancyNotes: serverRow['discrepancy_notes'] as String?,
+        );
+        resultSubmissions = [item, ...resultSubmissions];
+        statusMessage = discrepancy
+            ? 'Result Sheet synced — Discrepancy flagged for human Control Room review.'
+            : 'Internal Non-Official Result Sheet (Form EC8A) synced cleanly.';
+        isBusy = false;
+        notifyListeners();
+        return true;
+      } catch (_) {
+        isBusy = false;
+      }
+    }
+
+    resultSubmissions = [item, ...resultSubmissions];
+    statusMessage = 'Offline: Result Sheet queued locally for Control Room review.';
+    notifyListeners();
+    return false;
+  }
+
   Future<void> loadForumMessages({String? topic}) async {
     if (!isAuthenticated) return;
     try {
@@ -322,6 +464,8 @@ class AppController extends ChangeNotifier {
     }
     await _repo.clearAll();
     assignment = null;
+    resultSubmissions = [];
+    checklistItems = _defaultChecklist();
     statusMessage = 'Session terminated and local encrypted cache wiped.';
     notifyListeners();
   }

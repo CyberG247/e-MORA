@@ -223,12 +223,15 @@ function createApiRouter(db) {
   // Observers
   router.get('/observers/my-assignment', requireAuth, (req, res) => {
     const row = db.prepare(`
-      SELECT op.*, s.name as state_name, l.name as lga_name, w.name as ward_name, p.name as pu_name, p.code as pu_code
+      SELECT op.*, s.name as state_name, l.name as lga_name, w.name as ward_name,
+             p.id as pu_id, p.name as pu_name, p.code as pu_code,
+             cu.name as coordinator_name, cu.phone as coordinator_phone
       FROM observer_profiles op
       JOIN states s ON s.id = op.state_id
       JOIN local_government_areas l ON l.id = op.lga_id
       LEFT JOIN wards w ON w.id = op.ward_id
       LEFT JOIN polling_units p ON p.id = op.polling_unit_id
+      LEFT JOIN users cu ON cu.id = op.coordinator_user_id
       WHERE op.user_id = ?
     `).get(req.user.id);
 
@@ -240,7 +243,13 @@ function createApiRouter(db) {
       state: { name: row.state_name },
       lga: { name: row.lga_name },
       ward: { name: row.ward_name || 'Assigned Ward' },
-      polling_unit: { name: row.pu_name ? `${row.pu_name} (${row.pu_code})` : 'Assigned Polling Unit' },
+      polling_unit: {
+        id: row.pu_id || row.polling_unit_id || null,
+        name: row.pu_name ? `${row.pu_name} (${row.pu_code})` : 'Assigned Polling Unit',
+      },
+      coordinator: row.coordinator_name
+        ? { name: row.coordinator_name, phone: row.coordinator_phone }
+        : null,
     });
   });
 

@@ -90,16 +90,13 @@ class _AgentsForumScreenState extends State<AgentsForumScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Row(
               children: [
-                const CircleAvatar(
-                  radius: 17,
-                  backgroundColor: EmoraPalette.primaryGreen,
-                  child: Text(
-                    'JG',
-                    style: TextStyle(
-                      color: EmoraPalette.crispWhite,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 12,
-                    ),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.asset(
+                    'assets/images/apc_logo.png',
+                    width: 36,
+                    height: 32,
+                    fit: BoxFit.cover,
                   ),
                 ),
                 const SizedBox(width: 10),

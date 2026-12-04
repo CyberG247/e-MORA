@@ -8,9 +8,11 @@ import 'screens/login_screen.dart';
 import 'screens/my_assignment_screen.dart';
 import 'screens/my_reports_screen.dart';
 import 'screens/notifications_screen.dart';
+import 'screens/polling_checklist_screen.dart';
 import 'screens/profile_settings_screen.dart';
 import 'screens/report_incident_screen.dart';
 import 'screens/submit_observation_screen.dart';
+import 'screens/submit_result_screen.dart';
 import 'screens/upload_evidence_screen.dart';
 import 'services/emora_api_client.dart';
 import 'services/offline_queue_repository.dart';
@@ -20,8 +22,12 @@ import 'theme/emora_theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  const apiUrl = String.fromEnvironment(
+    'EMORA_API_URL',
+    defaultValue: 'http://10.0.2.2:8088',
+  );
   final repo = OfflineQueueRepository(keyStore: FlutterSecureKeyStore());
-  final api = EmoraApiClient(baseUrl: 'https://emora.example.ng');
+  final api = EmoraApiClient(baseUrl: apiUrl);
   final controller = AppController(repository: repo, apiClient: api);
   runApp(EmoraFieldApp(controller: controller));
 }
@@ -37,7 +43,7 @@ class EmoraFieldApp extends StatelessWidget {
       animation: controller,
       builder: (context, _) {
         return MaterialApp(
-          title: 'E-Mora Field',
+          title: 'E-Mora APC Field',
           debugShowCheckedModeBanner: false,
           theme: EmoraTheme.light(),
           home: controller.isAuthenticated
@@ -64,13 +70,15 @@ class _FieldShellState extends State<_FieldShell> {
   static const _menuItems = <String, String>{
     'dashboard': 'Dashboard',
     'emergency_sos': 'Emergency SOS',
+    'agents_forum': 'Agents Group Forum',
+    'polling_checklist': 'Election-Day Checklist',
+    'submit_result': 'Submit Result Sheet',
     'my_assignment': 'My Assignment',
     'submit_observation': 'Submit Observation',
     'report_incident': 'Report Incident',
     'upload_evidence': 'Upload Evidence',
     'my_reports': 'My Reports',
     'notifications': 'Notifications',
-    'agents_forum': 'Agents Group Forum',
     'emergency_guidance': 'Emergency Guidance',
     'profile_settings': 'Profile & Settings',
   };
@@ -96,19 +104,42 @@ class _FieldShellState extends State<_FieldShell> {
       drawer: Drawer(
         child: ListView(
           children: [
-            const DrawerHeader(
-              decoration: BoxDecoration(color: EmoraPalette.primaryGreen),
+            DrawerHeader(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    EmoraPalette.primaryGreen,
+                    EmoraPalette.deepForest,
+                    EmoraPalette.skyBlueDeep,
+                  ],
+                ),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  Text('E-Mora Field',
-                      style: TextStyle(
-                          color: EmoraPalette.crispWhite,
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold)),
-                  Text('Non-Official Internal Observation',
-                      style: TextStyle(color: Color(0xFFD1FAE5), fontSize: 12)),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.asset(
+                      'assets/images/apc_logo.png',
+                      width: 44,
+                      height: 40,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'E-Mora APC Field',
+                    style: TextStyle(
+                      color: EmoraPalette.crispWhite,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const Text(
+                    'Jigawa State • Non-Official Observation',
+                    style: TextStyle(color: Color(0xFFECF9F0), fontSize: 12),
+                  ),
                 ],
               ),
             ),
@@ -132,9 +163,10 @@ class _FieldShellState extends State<_FieldShell> {
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: switch (_currentRoute) {
           'dashboard' => 0,
-          'submit_observation' => 1,
-          'report_incident' => 2,
-          'my_reports' => 3,
+          'emergency_sos' => 1,
+          'agents_forum' => 2,
+          'submit_result' => 3,
+          'my_reports' => 4,
           _ => 0,
         },
         selectedItemColor: EmoraPalette.primaryGreen,
@@ -144,22 +176,20 @@ class _FieldShellState extends State<_FieldShell> {
           setState(() {
             _currentRoute = switch (idx) {
               0 => 'dashboard',
-              1 => 'submit_observation',
-              2 => 'report_incident',
-              3 => 'my_reports',
+              1 => 'emergency_sos',
+              2 => 'agents_forum',
+              3 => 'submit_result',
+              4 => 'my_reports',
               _ => 'dashboard',
             };
           });
         },
         items: const [
-          BottomNavigationBarItem(
-              icon: Icon(Icons.dashboard), label: 'Home'),
-          BottomNavigationBarItem(
-              icon: Icon(Icons.visibility), label: 'Observe'),
-          BottomNavigationBarItem(
-              icon: Icon(Icons.warning), label: 'Incident'),
-          BottomNavigationBarItem(
-              icon: Icon(Icons.list_alt), label: 'Reports'),
+          BottomNavigationBarItem(icon: Icon(Icons.dashboard), label: 'Home'),
+          BottomNavigationBarItem(icon: Icon(Icons.sos), label: 'SOS'),
+          BottomNavigationBarItem(icon: Icon(Icons.forum), label: 'Forum'),
+          BottomNavigationBarItem(icon: Icon(Icons.ballot), label: 'Results'),
+          BottomNavigationBarItem(icon: Icon(Icons.list_alt), label: 'Reports'),
         ],
       ),
     );
@@ -168,6 +198,9 @@ class _FieldShellState extends State<_FieldShell> {
   Widget _buildScreen() {
     return switch (_currentRoute) {
       'my_assignment' => MyAssignmentScreen(controller: widget.controller),
+      'polling_checklist' =>
+        PollingChecklistScreen(controller: widget.controller),
+      'submit_result' => SubmitResultScreen(controller: widget.controller),
       'emergency_sos' => EmergencySosScreen(
           controller: widget.controller,
           onCompleted: () => setState(() => _currentRoute = 'dashboard'),

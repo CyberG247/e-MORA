@@ -40,28 +40,51 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     const SizedBox(height: 16),
                     Container(
-                      padding: const EdgeInsets.all(20),
+                      padding: const EdgeInsets.all(18),
                       decoration: BoxDecoration(
-                        color: EmoraPalette.primaryGreen,
-                        borderRadius: BorderRadius.circular(14),
+                        gradient: const LinearGradient(
+                          colors: [
+                            EmoraPalette.primaryGreen,
+                            EmoraPalette.deepForest,
+                            EmoraPalette.skyBlueDeep,
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(16),
                       ),
-                      child: const Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Row(
                         children: [
-                          Text(
-                            'E-Mora Field',
-                            style: TextStyle(
-                              color: EmoraPalette.crispWhite,
-                              fontSize: 24,
-                              fontWeight: FontWeight.w800,
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(10),
+                            child: Image.asset(
+                              'assets/images/apc_logo.png',
+                              width: 52,
+                              height: 48,
+                              fit: BoxFit.cover,
                             ),
                           ),
-                          SizedBox(height: 4),
-                          Text(
-                            'Election Monitoring, Observation, Reporting & Analysis',
-                            style: TextStyle(
-                              color: Color(0xFFD1FAE5),
-                              fontSize: 12,
+                          const SizedBox(width: 14),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'E-Mora Field',
+                                  style: TextStyle(
+                                    color: EmoraPalette.crispWhite,
+                                    fontSize: 23,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                SizedBox(height: 2),
+                                Text(
+                                  'Jigawa State APC Polling Agent Console',
+                                  style: TextStyle(
+                                    color: Color(0xFFECF9F0),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],

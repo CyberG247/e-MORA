@@ -1,0 +1,269 @@
+import 'package:flutter/material.dart';
+
+import '../state/app_controller.dart';
+import '../theme/emora_theme.dart';
+
+class SubmitResultScreen extends StatefulWidget {
+  const SubmitResultScreen({super.key, required this.controller});
+
+  final AppController controller;
+
+  @override
+  State<SubmitResultScreen> createState() => _SubmitResultScreenState();
+}
+
+class _SubmitResultScreenState extends State<SubmitResultScreen> {
+  String _electionType = 'governorship';
+  final _accreditedCtrl = TextEditingController(text: '0');
+  final _apcCtrl = TextEditingController(text: '0');
+  final _pdpCtrl = TextEditingController(text: '0');
+  final _nnppCtrl = TextEditingController(text: '0');
+  final _lpCtrl = TextEditingController(text: '0');
+  final _otherCtrl = TextEditingController(text: '0');
+
+  @override
+  void dispose() {
+    _accreditedCtrl.dispose();
+    _apcCtrl.dispose();
+    _pdpCtrl.dispose();
+    _nnppCtrl.dispose();
+    _lpCtrl.dispose();
+    _otherCtrl.dispose();
+    super.dispose();
+  }
+
+  int _intVal(TextEditingController c) => int.tryParse(c.text.trim()) ?? 0;
+
+  int get _totalValid =>
+      _intVal(_apcCtrl) +
+      _intVal(_pdpCtrl) +
+      _intVal(_nnppCtrl) +
+      _intVal(_lpCtrl) +
+      _intVal(_otherCtrl);
+
+  bool get _overVoting {
+    final acc = _intVal(_accreditedCtrl);
+    return acc > 0 && _totalValid > acc;
+  }
+
+  Future<void> _submit() async {
+    await widget.controller.submitResultSheet(
+      electionType: _electionType,
+      accreditedVotersObserved: _intVal(_accreditedCtrl),
+      apcVotes: _intVal(_apcCtrl),
+      pdpVotes: _intVal(_pdpCtrl),
+      nnppVotes: _intVal(_nnppCtrl),
+      lpVotes: _intVal(_lpCtrl),
+      otherVotes: _intVal(_otherCtrl),
+    );
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: EmoraPalette.primaryGreen,
+          content: Text(
+            widget.controller.statusMessage ?? 'Result Sheet recorded.',
+          ),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final assignment = widget.controller.assignment;
+    final submissions = widget.controller.resultSubmissions;
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFECF8FD),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: EmoraPalette.skyBlueDeep),
+          ),
+          child: const Text(
+            'INTERNAL FORM EC8A LOGGING (NON-OFFICIAL): Party agent figures never alter or certify INEC official results. Conflicting peer submissions automatically flag for Control Room human review.',
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF0C6382),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Unit: ${assignment?.pollingUnitName ?? 'Assigned Polling Unit'}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13,
+                    color: EmoraPalette.deepForest,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: _electionType,
+                  decoration: const InputDecoration(
+                    labelText: 'Election Type',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'governorship', child: Text('Governorship')),
+                    DropdownMenuItem(value: 'presidential', child: Text('Presidential')),
+                    DropdownMenuItem(value: 'senatorial', child: Text('Senatorial')),
+                    DropdownMenuItem(value: 'house_of_reps', child: Text('House of Representatives')),
+                    DropdownMenuItem(value: 'state_assembly', child: Text('State House of Assembly')),
+                  ],
+                  onChanged: (v) => setState(() => _electionType = v ?? 'governorship'),
+                ),
+                const SizedBox(height: 12),
+                _numField(
+                  key: const Key('result_accredited_field'),
+                  controller: _accreditedCtrl,
+                  label: 'Accredited Voters (BVAS Observed)',
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _numField(
+                        key: const Key('result_apc_field'),
+                        controller: _apcCtrl,
+                        label: 'APC Votes',
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _numField(
+                        key: const Key('result_pdp_field'),
+                        controller: _pdpCtrl,
+                        label: 'PDP Votes',
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _numField(
+                        key: const Key('result_nnpp_field'),
+                        controller: _nnppCtrl,
+                        label: 'NNPP Votes',
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _numField(
+                        key: const Key('result_lp_field'),
+                        controller: _lpCtrl,
+                        label: 'LP Votes',
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                _numField(
+                  key: const Key('result_other_field'),
+                  controller: _otherCtrl,
+                  label: 'Other Parties Total',
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: _overVoting
+                        ? const Color(0xFFFEF2F2)
+                        : const Color(0xFFECF9F0),
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: _overVoting
+                          ? EmoraPalette.criticalCrimson
+                          : EmoraPalette.primaryGreen,
+                    ),
+                  ),
+                  child: Text(
+                    _overVoting
+                        ? 'WARNING: Total Valid Votes ($_totalValid) exceeds Accredited Voters (${_intVal(_accreditedCtrl)}).'
+                        : 'Calculated Total Valid Votes Observed: $_totalValid',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12.5,
+                      color: _overVoting
+                          ? EmoraPalette.criticalCrimson
+                          : EmoraPalette.deepForest,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                ElevatedButton.icon(
+                  key: const Key('submit_result_button'),
+                  onPressed: widget.controller.isBusy ? null : _submit,
+                  icon: const Icon(Icons.fact_check),
+                  label: const Text(
+                    'SUBMIT NON-OFFICIAL RESULT SHEET',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (submissions.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          const Text(
+            'My Submitted Result Sheets',
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+          ),
+          const SizedBox(height: 6),
+          ...submissions.map((s) => Card(
+                child: ListTile(
+                  leading: Icon(
+                    s.discrepancyFlag ? Icons.report_problem : Icons.check_circle,
+                    color: s.discrepancyFlag
+                        ? EmoraPalette.criticalCrimson
+                        : EmoraPalette.primaryGreen,
+                  ),
+                  title: Text(
+                    '${s.electionType.toUpperCase()} • Valid: ${s.totalValidVotes} (APC ${s.apcVotes})',
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                  ),
+                  subtitle: Text(
+                    s.discrepancyFlag
+                        ? (s.discrepancyNotes ?? 'Discrepancy flagged for human review')
+                        : 'Accredited: ${s.accreditedVotersObserved} • Status: ${s.syncState.name.toUpperCase()}',
+                    style: const TextStyle(fontSize: 11.5),
+                  ),
+                ),
+              )),
+        ],
+      ],
+    );
+  }
+
+  Widget _numField({
+    required Key key,
+    required TextEditingController controller,
+    required String label,
+  }) {
+    return TextField(
+      key: key,
+      controller: controller,
+      keyboardType: TextInputType.number,
+      onChanged: (_) => setState(() {}),
+      decoration: InputDecoration(
+        labelText: label,
+        border: const OutlineInputBorder(),
+        isDense: true,
+      ),
+    );
+  }
+}

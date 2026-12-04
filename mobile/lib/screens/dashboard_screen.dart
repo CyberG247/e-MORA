@@ -20,64 +20,119 @@ class DashboardScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Card(
-          color: EmoraPalette.primaryGreen,
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Welcome, ${controller.session?.name ?? 'Field Observer'}',
-                  style: const TextStyle(
-                    color: EmoraPalette.crispWhite,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  assignment != null
-                      ? '${assignment.observerCode} • ${assignment.lgaName} / ${assignment.wardName}'
-                      : 'Assigned Sector Active',
-                  style: const TextStyle(color: Color(0xFFD1FAE5), fontSize: 13),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Chip(
-                      label: Text(
-                        controller.isOnline ? 'Online' : 'Offline Mode',
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Chip(
-                      label: Text(
-                        'Queued: ${controller.pendingQueueCount}',
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ),
-                    const Spacer(),
-                    TextButton.icon(
-                      key: const Key('sync_now_button'),
-                      onPressed: controller.isBusy ? null : controller.syncNow,
-                      icon: const Icon(Icons.sync, color: EmoraPalette.crispWhite),
-                      label: const Text('Sync Now',
-                          style: TextStyle(color: EmoraPalette.crispWhite)),
-                    ),
-                  ],
-                ),
+        Container(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [
+                EmoraPalette.primaryGreen,
+                EmoraPalette.deepForest,
+                EmoraPalette.skyBlueDeep,
               ],
             ),
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x1A111827),
+                blurRadius: 10,
+                offset: Offset(0, 4),
+              ),
+            ],
+          ),
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.asset(
+                      'assets/images/apc_logo.png',
+                      width: 44,
+                      height: 40,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Welcome, ${controller.session?.name ?? 'Field Observer'}',
+                          style: const TextStyle(
+                            color: EmoraPalette.crispWhite,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          assignment != null
+                              ? '${assignment.observerCode} • ${assignment.lgaName} / ${assignment.wardName}'
+                              : 'Assigned Jigawa Sector Active',
+                          style: const TextStyle(
+                            color: Color(0xFFECF9F0),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Chip(
+                    visualDensity: VisualDensity.compact,
+                    label: Text(
+                      controller.isOnline ? 'Online' : 'Offline Mode',
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  Chip(
+                    visualDensity: VisualDensity.compact,
+                    label: Text(
+                      'Queued: ${controller.pendingQueueCount}',
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  Chip(
+                    visualDensity: VisualDensity.compact,
+                    label: Text(
+                      'Checklist: ${controller.completedChecklistCount}/${controller.checklistItems.length}',
+                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  TextButton.icon(
+                    key: const Key('sync_now_button'),
+                    onPressed: controller.isBusy ? null : controller.syncNow,
+                    icon: const Icon(Icons.sync, color: EmoraPalette.crispWhite, size: 18),
+                    label: const Text(
+                      'Sync Now',
+                      style: TextStyle(color: EmoraPalette.crispWhite, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
         if (controller.statusMessage != null)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(controller.statusMessage!,
-                style: const TextStyle(
-                    color: EmoraPalette.deepForest, fontWeight: FontWeight.w600)),
+            child: Text(
+              controller.statusMessage!,
+              style: const TextStyle(
+                color: EmoraPalette.deepForest,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
         const SizedBox(height: 12),
         SizedBox(
@@ -110,6 +165,27 @@ class DashboardScreen extends StatelessWidget {
           childAspectRatio: 1.35,
           children: [
             _ActionTile(
+              key: const Key('tile_polling_checklist'),
+              icon: Icons.fact_check,
+              title: 'Election-Day Checklist',
+              color: EmoraPalette.primaryGreen,
+              onTap: () => onNavigate('polling_checklist'),
+            ),
+            _ActionTile(
+              key: const Key('tile_submit_result'),
+              icon: Icons.ballot,
+              title: 'Submit Result Sheet',
+              color: EmoraPalette.skyBlueDeep,
+              onTap: () => onNavigate('submit_result'),
+            ),
+            _ActionTile(
+              key: const Key('tile_agents_forum'),
+              icon: Icons.forum,
+              title: 'Agents Group Forum',
+              color: EmoraPalette.deepForest,
+              onTap: () => onNavigate('agents_forum'),
+            ),
+            _ActionTile(
               key: const Key('tile_submit_observation'),
               icon: Icons.visibility,
               title: 'Submit Observation',
@@ -138,6 +214,7 @@ class DashboardScreen extends StatelessWidget {
               key: const Key('tile_my_assignment'),
               icon: Icons.assignment_ind,
               title: 'My Assignment',
+              color: EmoraPalette.skyBlueDeep,
               onTap: () => onNavigate('my_assignment'),
             ),
             _ActionTile(
@@ -146,13 +223,6 @@ class DashboardScreen extends StatelessWidget {
               title: 'Emergency Guidance',
               color: EmoraPalette.advisoryGold,
               onTap: () => onNavigate('emergency_guidance'),
-            ),
-            _ActionTile(
-              key: const Key('tile_agents_forum'),
-              icon: Icons.forum,
-              title: 'Agents Group Forum',
-              color: EmoraPalette.deepForest,
-              onTap: () => onNavigate('agents_forum'),
             ),
           ],
         ),
@@ -180,18 +250,18 @@ class _ActionTile extends StatelessWidget {
     return Card(
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 32, color: color),
+              Icon(icon, size: 30, color: color),
               const SizedBox(height: 8),
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5),
               ),
             ],
           ),

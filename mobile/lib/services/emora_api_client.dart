@@ -20,8 +20,15 @@ class EmoraApiClient {
     http.Client? httpClient,
   }) : _client = httpClient ?? http.Client();
 
-  final String baseUrl;
+  String baseUrl;
   final http.Client _client;
+
+  void updateBaseUrl(String url) {
+    final cleaned = url.trim().replaceAll(RegExp(r'/+$'), '');
+    if (cleaned.isNotEmpty) {
+      baseUrl = cleaned;
+    }
+  }
 
   Uri _uri(String path) => Uri.parse('$baseUrl$path');
 
@@ -203,6 +210,33 @@ class EmoraApiClient {
     final data = (jsonDecode(res.body) as Map<String, dynamic>)['data']
         as Map<String, dynamic>;
     return ForumMessage.fromJson(data);
+  }
+
+  Future<Map<String, dynamic>> submitResultDocument({
+    required String token,
+    required LocalResultSubmission submission,
+  }) async {
+    final res = await _client.post(
+      _uri('/api/v1/result-documents'),
+      headers: _headers(token),
+      body: jsonEncode(submission.toApiPayload()),
+    );
+    if (res.statusCode != 201 && res.statusCode != 200) {
+      throw ApiException(res.statusCode, _extractMessage(res.body));
+    }
+    return (jsonDecode(res.body) as Map<String, dynamic>)['data']
+        as Map<String, dynamic>;
+  }
+
+  Future<List<Map<String, dynamic>>> fetchMyEmergencyAlerts(String token) async {
+    final res = await _client.get(
+      _uri('/api/v1/emergency-alerts?mine=1'),
+      headers: _headers(token),
+    );
+    if (res.statusCode != 200) return [];
+    final list = ((jsonDecode(res.body) as Map<String, dynamic>)['data'] ?? [])
+        as List<dynamic>;
+    return list.cast<Map<String, dynamic>>();
   }
 
   Future<List<AppNotification>> fetchAnnouncements(String token) async {
