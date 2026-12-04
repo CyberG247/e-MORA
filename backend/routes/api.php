@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AiAdvisoryController;
 use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
@@ -50,6 +51,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/incidents/{incident:public_id}/assign', [IncidentController::class, 'assign']);
         Route::post('/incidents/{incident:public_id}/transition', [IncidentController::class, 'transition']);
         Route::post('/incidents/{incident:public_id}/comments', [IncidentController::class, 'storeComment']);
+        Route::post('/incidents/{incident:public_id}/ai-advisory', [AiAdvisoryController::class, 'analyseIncident']);
 
         Route::post('/evidence', [EvidenceController::class, 'store']);
         Route::get('/evidence/{evidence:public_id}', [EvidenceController::class, 'show']);

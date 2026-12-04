@@ -45,5 +45,12 @@ return [
         ],
     ],
 
+    'ai_service' => [
+        'enabled' => (bool) env('EMORA_AI_ENABLED', true),
+        'base_url' => env('EMORA_AI_BASE_URL', 'http://127.0.0.1:8090'),
+        'token' => env('EMORA_AI_TOKEN', 'emora-internal-ai-dev-token'),
+        'timeout_seconds' => (int) env('EMORA_AI_TIMEOUT_SECONDS', 5),
+    ],
+
     'demo_user_password' => env('EMORA_DEMO_PASSWORD', 'Emora@2026!Secure'),
 ];

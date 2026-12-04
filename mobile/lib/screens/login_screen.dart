@@ -1,0 +1,161 @@
+import 'package:flutter/material.dart';
+
+import '../state/app_controller.dart';
+import '../theme/emora_theme.dart';
+
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key, required this.controller});
+
+  final AppController controller;
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _emailCtrl = TextEditingController(text: 'observer.ikeja@emora.local');
+  final _passwordCtrl = TextEditingController();
+  final _mfaCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _emailCtrl.dispose();
+    _passwordCtrl.dispose();
+    _mfaCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            const NonOfficialBanner(),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: EmoraPalette.primaryGreen,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'E-Mora Field',
+                            style: TextStyle(
+                              color: EmoraPalette.crispWhite,
+                              fontSize: 24,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          SizedBox(height: 4),
+                          Text(
+                            'Election Monitoring, Observation, Reporting & Analysis',
+                            style: TextStyle(
+                              color: Color(0xFFD1FAE5),
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Row(
+                              children: [
+                                Icon(Icons.verified_user,
+                                    color: EmoraPalette.primaryGreen, size: 18),
+                                SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'Device Security: Encrypted Offline Vault Ready (AES-256)',
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            TextField(
+                              key: const Key('login_email_field'),
+                              controller: _emailCtrl,
+                              decoration: const InputDecoration(
+                                labelText: 'Observer Email',
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            TextField(
+                              key: const Key('login_password_field'),
+                              controller: _passwordCtrl,
+                              obscureText: true,
+                              decoration: const InputDecoration(
+                                labelText: 'Password',
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            TextField(
+                              key: const Key('login_mfa_field'),
+                              controller: _mfaCtrl,
+                              decoration: const InputDecoration(
+                                labelText: 'MFA Code (if enabled)',
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            if (widget.controller.statusMessage != null)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: Text(
+                                  widget.controller.statusMessage!,
+                                  style: const TextStyle(
+                                    color: EmoraPalette.criticalCrimson,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                            ElevatedButton(
+                              key: const Key('login_submit_button'),
+                              onPressed: widget.controller.isBusy
+                                  ? null
+                                  : () async {
+                                      await widget.controller.login(
+                                        email: _emailCtrl.text.trim(),
+                                        password: _passwordCtrl.text,
+                                        mfaCode: _mfaCtrl.text.trim(),
+                                      );
+                                    },
+                              child: widget.controller.isBusy
+                                  ? const CircularProgressIndicator(
+                                      color: EmoraPalette.crispWhite)
+                                  : const Text('Sign In to Field Console'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
