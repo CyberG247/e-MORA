@@ -10,7 +10,7 @@ use App\Models\ResultDocumentSubmission;
 use App\Models\State;
 use App\Models\User;
 use App\Models\Ward;
-use Database\Seeders\LagosSampleGeographySeeder;
+use Database\Seeders\JigawaGeographySeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -23,14 +23,14 @@ class ResultDocumentReviewTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed([RolesAndPermissionsSeeder::class, LagosSampleGeographySeeder::class]);
+        $this->seed([RolesAndPermissionsSeeder::class, JigawaGeographySeeder::class]);
     }
 
     public function test_conflicting_independent_submissions_flag_discrepancy_for_human_review_and_stay_non_official(): void
     {
-        $state = State::query()->where('code', 'LA')->firstOrFail();
-        $ikeja = LocalGovernmentArea::query()->where('code', 'IKJ')->firstOrFail();
-        $ward = Ward::query()->where('lga_id', $ikeja->id)->firstOrFail();
+        $state = State::query()->where('code', 'JG')->firstOrFail();
+        $dutse = LocalGovernmentArea::query()->where('code', 'DUT')->firstOrFail();
+        $ward = Ward::query()->where('lga_id', $dutse->id)->firstOrFail();
         $pu = PollingUnit::query()->where('ward_id', $ward->id)->firstOrFail();
 
         $officer = User::factory()->create(['assigned_state_id' => $state->id]);
@@ -39,15 +39,15 @@ class ResultDocumentReviewTest extends TestCase
         $director = User::factory()->create(['assigned_state_id' => $state->id]);
         $director->assignRole('state_director');
 
-        $ev1 = EvidenceFile::factory()->create(['state_id' => $state->id, 'lga_id' => $ikeja->id, 'uploader_user_id' => $officer->id]);
-        $ev2 = EvidenceFile::factory()->create(['state_id' => $state->id, 'lga_id' => $ikeja->id, 'uploader_user_id' => $officer->id]);
+        $ev1 = EvidenceFile::factory()->create(['state_id' => $state->id, 'lga_id' => $dutse->id, 'uploader_user_id' => $officer->id]);
+        $ev2 = EvidenceFile::factory()->create(['state_id' => $state->id, 'lga_id' => $dutse->id, 'uploader_user_id' => $officer->id]);
 
         Sanctum::actingAs($officer);
 
         $sub1 = $this->postJson('/api/v1/result-documents', [
             'evidence_file_id' => $ev1->id,
             'state_id' => $state->id,
-            'lga_id' => $ikeja->id,
+            'lga_id' => $dutse->id,
             'ward_id' => $ward->id,
             'polling_unit_id' => $pu->id,
             'stated_location_text' => $pu->name,
@@ -66,7 +66,7 @@ class ResultDocumentReviewTest extends TestCase
         $sub2 = $this->postJson('/api/v1/result-documents', [
             'evidence_file_id' => $ev2->id,
             'state_id' => $state->id,
-            'lga_id' => $ikeja->id,
+            'lga_id' => $dutse->id,
             'ward_id' => $ward->id,
             'polling_unit_id' => $pu->id,
             'stated_location_text' => $pu->name,

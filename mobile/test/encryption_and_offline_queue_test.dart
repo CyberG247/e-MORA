@@ -21,7 +21,7 @@ void main() {
       urgency: 'medium',
       description: 'Sensitive observation text must not appear in ciphertext',
       originalCapturedAt: capturedAt,
-      assignedLocationLabel: 'Ikeja / Alausa',
+      assignedLocationLabel: 'Dutse / Dutse Central',
     );
 
     expect(await repo.enqueueObservation(obs), isTrue);

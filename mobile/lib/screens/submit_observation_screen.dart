@@ -45,7 +45,7 @@ class _SubmitObservationScreenState extends State<SubmitObservationScreen> {
                         TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 6),
                 Text(
-                  'Assigned Location: ${widget.controller.assignment?.lgaName ?? 'Ikeja'} / ${widget.controller.assignment?.wardName ?? 'Alausa'}',
+                  'Assigned Location: ${widget.controller.assignment?.lgaName ?? 'Dutse'} / ${widget.controller.assignment?.wardName ?? 'Dutse Central'}',
                   style: const TextStyle(fontSize: 12, color: Colors.black54),
                 ),
                 const SizedBox(height: 14),
@@ -113,8 +113,8 @@ class _SubmitObservationScreenState extends State<SubmitObservationScreen> {
                       urgency: _urgency,
                       description: _descCtrl.text.trim(),
                       locationConsentGranted: _gpsConsent,
-                      latitude: _gpsConsent ? 6.6018 : null,
-                      longitude: _gpsConsent ? 3.3515 : null,
+                      latitude: _gpsConsent ? 11.7562 : null,
+                      longitude: _gpsConsent ? 9.3389 : null,
                     );
                     widget.onSubmitted();
                   },

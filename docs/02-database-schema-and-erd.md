@@ -2,7 +2,7 @@
 
 **Product:** E-Mora (Election Monitoring, Observation, Reporting & Analysis)  
 **Database Engine:** MySQL 8.0+ (`InnoDB`, `utf8mb4`, `utf8mb4_0900_ai_ci`)  
-**Scope:** Multi-state capable schema, initially seeded with configurable sample data for **Lagos State** (explicitly labelled non-official).
+**Scope:** Multi-state capable schema, initially seeded for **Jigawa State (`JG`)** with all **27 official LGAs** (sample non-official ward/PU coordinates).
 
 ---
 
@@ -144,7 +144,7 @@ erDiagram
 ### 3.2 Geographic Hierarchy (Tables 8–11)
 
 #### 8. `states`
-- `id` (`BIGINT UNSIGNED` PK), `code` (`VARCHAR(16)` `UNIQUE`, e.g., `LA`), `name` (`VARCHAR(120)` `UNIQUE`), `is_active` (`BOOLEAN` default `false`, indexed), `center_lat` (`DECIMAL(10,7)`), `center_lng` (`DECIMAL(10,7)`), `data_source` (`VARCHAR(190)`), `source_reference` (`VARCHAR(255)`), `verification_status` (`ENUM('unverified','source_verified','disputed')` default `'unverified'`), `created_at`, `updated_at`, `deleted_at`.
+- `id` (`BIGINT UNSIGNED` PK), `code` (`VARCHAR(16)` `UNIQUE`, e.g., `JG`), `name` (`VARCHAR(120)` `UNIQUE`), `is_active` (`BOOLEAN` default `false`, indexed), `center_lat` (`DECIMAL(10,7)`), `center_lng` (`DECIMAL(10,7)`), `data_source` (`VARCHAR(190)`), `source_reference` (`VARCHAR(255)`), `verification_status` (`ENUM('unverified','source_verified','disputed')` default `'unverified'`), `created_at`, `updated_at`, `deleted_at`.
 
 #### 9. `local_government_areas`
 - `id` (`BIGINT UNSIGNED` PK), `state_id` (`BIGINT UNSIGNED` FK -> `states.id` RESTRICT), `code` (`VARCHAR(32)`), `name` (`VARCHAR(120)`), `center_lat` (`DECIMAL(10,7) NULL`), `center_lng` (`DECIMAL(10,7) NULL`), `data_source` (`VARCHAR(190)`), `source_reference` (`VARCHAR(255)`), `verification_status` (`ENUM('unverified','source_verified','disputed')`), `created_at`, `updated_at`, `deleted_at`.
@@ -163,7 +163,7 @@ erDiagram
 ### 3.3 Observer Management & Training (Tables 12–14)
 
 #### 12. `observer_profiles`
-- `id` (`BIGINT UNSIGNED` PK), `user_id` (`BIGINT UNSIGNED UNIQUE` FK -> `users.id` RESTRICT), `observer_code` (`VARCHAR(40) UNIQUE`, e.g., `EMR-LA-0001`), `state_id` (`BIGINT UNSIGNED` FK -> `states.id`), `lga_id` (`BIGINT UNSIGNED` FK -> `local_government_areas.id`), `ward_id` (`BIGINT UNSIGNED NULL` FK -> `wards.id`), `polling_unit_id` (`BIGINT UNSIGNED NULL` FK -> `polling_units.id`), `coordinator_user_id` (`BIGINT UNSIGNED NULL` FK -> `users.id`), `training_status` (`ENUM('not_started','in_progress','completed','expired')`, indexed), `operational_status` (`ENUM('pending','active','inactive','suspended','reassigned')`, indexed), `emergency_contact_encrypted` (`TEXT NULL`), `onboarded_at` (`TIMESTAMP NULL`), `approved_by` (`BIGINT UNSIGNED NULL` FK -> `users.id`), `approved_at` (`TIMESTAMP NULL`), `created_at`, `updated_at`, `deleted_at`.
+- `id` (`BIGINT UNSIGNED` PK), `user_id` (`BIGINT UNSIGNED UNIQUE` FK -> `users.id` RESTRICT), `observer_code` (`VARCHAR(40) UNIQUE`, e.g., `EMR-JG-0001`), `state_id` (`BIGINT UNSIGNED` FK -> `states.id`), `lga_id` (`BIGINT UNSIGNED` FK -> `local_government_areas.id`), `ward_id` (`BIGINT UNSIGNED NULL` FK -> `wards.id`), `polling_unit_id` (`BIGINT UNSIGNED NULL` FK -> `polling_units.id`), `coordinator_user_id` (`BIGINT UNSIGNED NULL` FK -> `users.id`), `training_status` (`ENUM('not_started','in_progress','completed','expired')`, indexed), `operational_status` (`ENUM('pending','active','inactive','suspended','reassigned')`, indexed), `emergency_contact_encrypted` (`TEXT NULL`), `onboarded_at` (`TIMESTAMP NULL`), `approved_by` (`BIGINT UNSIGNED NULL` FK -> `users.id`), `approved_at` (`TIMESTAMP NULL`), `created_at`, `updated_at`, `deleted_at`.
 
 #### 13. `observer_assignments`
 - `id` (`BIGINT UNSIGNED` PK), `observer_profile_id` (`BIGINT UNSIGNED` FK -> `observer_profiles.id`), `state_id` (`BIGINT UNSIGNED` FK -> `states.id`), `lga_id` (`BIGINT UNSIGNED` FK -> `local_government_areas.id`), `ward_id` (`BIGINT UNSIGNED NULL` FK -> `wards.id`), `polling_unit_id` (`BIGINT UNSIGNED NULL` FK -> `polling_units.id`), `assigned_by` (`BIGINT UNSIGNED` FK -> `users.id`), `supervisor_user_id` (`BIGINT UNSIGNED NULL` FK -> `users.id`), `effective_from` (`TIMESTAMP`), `effective_to` (`TIMESTAMP NULL`), `is_current` (`BOOLEAN` default `true`, indexed), `notes` (`TEXT NULL`), `created_at`, `updated_at`.

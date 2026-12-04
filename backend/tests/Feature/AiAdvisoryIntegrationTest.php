@@ -9,7 +9,7 @@ use App\Models\LocalGovernmentArea;
 use App\Models\State;
 use App\Models\User;
 use Database\Seeders\IncidentCategorySeeder;
-use Database\Seeders\LagosSampleGeographySeeder;
+use Database\Seeders\JigawaGeographySeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -26,7 +26,7 @@ class AiAdvisoryIntegrationTest extends TestCase
         $this->seed([
             RolesAndPermissionsSeeder::class,
             IncidentCategorySeeder::class,
-            LagosSampleGeographySeeder::class,
+            JigawaGeographySeeder::class,
         ]);
     }
 
@@ -42,14 +42,14 @@ class AiAdvisoryIntegrationTest extends TestCase
                 'advisory_disclaimer' => 'Machine-generated advisory assistance only.',
             ], 200),
             '*/api/v1/summarise' => Http::response([
-                'summary' => 'Cellular signal dropped around Alausa Ward.',
+                'summary' => 'Cellular signal dropped around Dutse Central Ward.',
                 'machine_generated_advisory' => true,
                 'requires_human_review' => true,
             ], 200),
         ]);
 
-        $state = State::query()->where('code', 'LA')->firstOrFail();
-        $ikeja = LocalGovernmentArea::query()->where('code', 'IKJ')->firstOrFail();
+        $state = State::query()->where('code', 'JG')->firstOrFail();
+        $dutse = LocalGovernmentArea::query()->where('code', 'DUT')->firstOrFail();
 
         $manager = User::factory()->create(['assigned_state_id' => $state->id]);
         $manager->assignRole('control_room_manager');
@@ -57,8 +57,8 @@ class AiAdvisoryIntegrationTest extends TestCase
         $incident = Incident::factory()->create([
             'incident_category_id' => IncidentCategory::first()->id,
             'state_id' => $state->id,
-            'lga_id' => $ikeja->id,
-            'description' => 'Cellular signal dropped around Alausa Ward at 09:00 WAT.',
+            'lga_id' => $dutse->id,
+            'description' => 'Cellular signal dropped around Dutse Central Ward at 09:00 WAT.',
             'verification_status' => VerificationStatus::SUBMITTED,
         ]);
 
@@ -85,13 +85,13 @@ class AiAdvisoryIntegrationTest extends TestCase
             '*' => Http::response('Service Unavailable', 503),
         ]);
 
-        $state = State::query()->where('code', 'LA')->firstOrFail();
-        $ikeja = LocalGovernmentArea::query()->where('code', 'IKJ')->firstOrFail();
+        $state = State::query()->where('code', 'JG')->firstOrFail();
+        $dutse = LocalGovernmentArea::query()->where('code', 'DUT')->firstOrFail();
 
         $incident = Incident::factory()->create([
             'incident_category_id' => IncidentCategory::first()->id,
             'state_id' => $state->id,
-            'lga_id' => $ikeja->id,
+            'lga_id' => $dutse->id,
         ]);
 
         $manager = User::factory()->create(['assigned_state_id' => $state->id]);
@@ -108,7 +108,7 @@ class AiAdvisoryIntegrationTest extends TestCase
         Sanctum::actingAs($auditor);
         $this->postJson("/api/v1/incidents/{$incident->public_id}/ai-advisory")->assertForbidden();
 
-        $observer = User::factory()->create(['assigned_state_id' => $state->id, 'assigned_lga_id' => $ikeja->id]);
+        $observer = User::factory()->create(['assigned_state_id' => $state->id, 'assigned_lga_id' => $dutse->id]);
         $observer->assignRole('field_observer');
         Sanctum::actingAs($observer);
         $this->postJson("/api/v1/incidents/{$incident->public_id}/ai-advisory")->assertForbidden();

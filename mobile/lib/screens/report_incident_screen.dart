@@ -166,8 +166,8 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
                       immediateSafetyConcern: _safetyConcern,
                       requestedResponse: _responseCtrl.text.trim(),
                       locationConsentGranted: _gpsConsent,
-                      latitude: _gpsConsent ? 6.6018 : null,
-                      longitude: _gpsConsent ? 3.3515 : null,
+                      latitude: _gpsConsent ? 11.7562 : null,
+                      longitude: _gpsConsent ? 9.3389 : null,
                     );
                     widget.onSubmitted();
                   },

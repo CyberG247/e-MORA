@@ -73,11 +73,11 @@ class AppController extends ChangeNotifier {
         }
       } catch (_) {
         assignment ??= const ObserverAssignment(
-          observerCode: 'EMR-LA-0001',
-          stateName: 'Lagos State',
-          lgaName: 'Ikeja',
-          wardName: 'Alausa',
-          pollingUnitName: 'Alausa Sample Observation Point 1',
+          observerCode: 'EMR-JG-0001',
+          stateName: 'Jigawa State',
+          lgaName: 'Dutse',
+          wardName: 'Dutse Central',
+          pollingUnitName: 'Dutse Central Sample Observation Point 1',
           trainingStatus: 'completed',
           operationalStatus: 'active',
         );

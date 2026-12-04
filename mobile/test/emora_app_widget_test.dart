@@ -21,10 +21,10 @@ void main() {
               'user': {
                 'public_id': 'user-uuid-1',
                 'name': 'Ibrahim Field Observer',
-                'email': 'observer.ikeja@emora.local',
+                'email': 'observer.dutse@emora.local',
                 'assigned_state_id': 1,
-                'assigned_lga_id': 1,
-                'assigned_ward_id': 1,
+                'assigned_lga_id': 6,
+                'assigned_ward_id': 11,
               }
             }
           }),
@@ -35,13 +35,13 @@ void main() {
         return http.Response(
           jsonEncode({
             'data': {
-              'observer_code': 'EMR-LA-0001',
+              'observer_code': 'EMR-JG-0001',
               'training_status': 'completed',
               'operational_status': 'active',
-              'state': {'name': 'Lagos State'},
-              'lga': {'name': 'Ikeja'},
-              'ward': {'name': 'Alausa'},
-              'polling_unit': {'name': 'Alausa Sample Observation Point 1'},
+              'state': {'name': 'Jigawa State'},
+              'lga': {'name': 'Dutse'},
+              'ward': {'name': 'Dutse Central'},
+              'polling_unit': {'name': 'Dutse Central Sample Observation Point 1'},
             }
           }),
           200,

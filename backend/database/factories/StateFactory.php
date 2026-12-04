@@ -16,9 +16,9 @@ class StateFactory extends Factory
             'code' => strtoupper(fake()->unique()->lexify('??')),
             'name' => fake()->unique()->state().' State',
             'is_active' => true,
-            'center_lat' => 6.5244,
-            'center_lng' => 3.3792,
-            'data_source' => 'E-Mora Sample Non-Official Seed Data',
+            'center_lat' => 12.2280,
+            'center_lng' => 9.5616,
+            'data_source' => 'E-Mora Jigawa State Non-Official Sample Seed Data',
             'verification_status' => 'source_verified',
         ];
     }

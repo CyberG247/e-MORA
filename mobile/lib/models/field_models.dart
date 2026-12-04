@@ -75,7 +75,7 @@ class ObserverAssignment {
       ObserverAssignment(
         observerCode: (json['observer_code'] ?? 'EMR-PENDING') as String,
         stateName:
-            ((json['state'] as Map<String, dynamic>?)?['name'] ?? 'Lagos State')
+            ((json['state'] as Map<String, dynamic>?)?['name'] ?? 'Jigawa State')
                 as String,
         lgaName:
             ((json['lga'] as Map<String, dynamic>?)?['name'] ?? 'Assigned LGA')

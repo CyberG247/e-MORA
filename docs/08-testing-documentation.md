@@ -48,7 +48,7 @@ bash -n /home/bmk/Music/e-mora/infra/scripts/*.sh
 
 ## 3. Security & Compliance Verification Checklist
 
-1. **Zero Cross-LGA Data Leakage:** Confirmed in `GeographicIsolationAndRbacTest` and `FilamentControlRoomTest` (Ikeja Coordinator cannot list or open Surulere incidents via API or `/admin/incidents/{id}`).
+1. **Zero Cross-LGA Data Leakage:** Confirmed in `GeographicIsolationAndRbacTest` and `FilamentControlRoomTest` (Dutse Coordinator cannot list or open Hadejia incidents via API or `/admin/incidents/{id}`).
 2. **Auditor Read-Only Separation:** Confirmed in `GeographicIsolationAndRbacTest` and `FilamentControlRoomTest` (`canCreate`, `canEdit`, `canDelete`, `canDeleteAny` all `false`; API mutations return `403`).
 3. **Evidence Malware & Spoofing Resistance:** Confirmed in `EvidenceCustodyAndMalwareTest` (`<?php` disguised as `.jpg` and EICAR test string inside `.pdf` both return `422` and write `evidence.malware_rejected` audit entry).
 4. **Tamper-Evident Audit Chain:** Confirmed in `AuditHashChainIntegrityTest` (direct SQL `UPDATE` on `audit_logs` causes `emora:audit-verify` to exit `1` and report the tampered row ID).

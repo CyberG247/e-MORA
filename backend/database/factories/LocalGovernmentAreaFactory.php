@@ -17,8 +17,8 @@ class LocalGovernmentAreaFactory extends Factory
             'state_id' => State::factory(),
             'code' => 'LGA-'.fake()->unique()->numerify('###'),
             'name' => fake()->unique()->city(),
-            'center_lat' => 6.55 + fake()->randomFloat(4, -0.1, 0.1),
-            'center_lng' => 3.35 + fake()->randomFloat(4, -0.1, 0.1),
+            'center_lat' => 11.7562 + fake()->randomFloat(4, -0.2, 0.2),
+            'center_lng' => 9.3389 + fake()->randomFloat(4, -0.2, 0.2),
             'data_source' => 'E-Mora Sample Non-Official Seed Data',
             'verification_status' => 'source_verified',
         ];

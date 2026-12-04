@@ -17,7 +17,7 @@
 
 1. **Login:** Enter your approved email, password, and MFA code (if enabled). Your offline AES-256 encrypted vault initializes automatically.
 2. **Dashboard:** View your assigned Ward/LGA, network status (`Online` / `Offline Mode`), pending queue count, and quick-action tiles. Tap **Sync Now** whenever connectivity is available.
-3. **My Assignment:** Confirm your Observer Code (e.g., `EMR-LA-0001`), assigned State/LGA/Ward/Polling Unit, and coordinator contact.
+3. **My Assignment:** Confirm your Observer Code (e.g., `EMR-JG-0001`), assigned State/LGA/Ward/Polling Unit, and coordinator contact.
 4. **Submit Observation:** Select category and urgency, enter factual details, optionally toggle **Attach Optional GPS Coordinates** (only with your explicit consent), and tap **Save & Sync Observation**.
 5. **Report Incident:** Use for safety concerns, outages, equipment failures, or procedural concerns. Enter non-identifying aggregate numbers only for `People Affected`, mark **Immediate Safety Concern** if urgent, and submit.
 6. **Upload Evidence:** Attach supported JPEG, PNG, PDF, or MP4 media. The app computes a **SHA-256** hash locally before upload. Remember: SHA-256 proves file integrity, not truthfulness.

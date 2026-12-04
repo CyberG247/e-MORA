@@ -15,7 +15,7 @@ def test_categorise_summarise_and_advisory_flags() -> None:
     cat = client.post(
         "/api/v1/categorise",
         headers=HEADERS,
-        json={"title": "Signal outage", "text": "Mobile network signal dropped at Alausa Ward 08:30 WAT."},
+        json={"title": "Signal outage", "text": "Mobile network signal dropped at Dutse Central Ward 08:30 WAT."},
     )
     assert cat.status_code == 200
     body = cat.json()
@@ -38,10 +38,10 @@ def test_duplicate_detection_translation_and_anomalies() -> None:
         "/api/v1/duplicates",
         headers=HEADERS,
         json={
-            "candidate_text": "Cellular network signal dropped at Alausa Ward around 08:30.",
+            "candidate_text": "Cellular network signal dropped at Dutse Central Ward around 08:30.",
             "existing_reports": [
-                {"id": "obs-1", "text": "Cellular network signal dropped at Alausa Ward at 08:30."},
-                {"id": "obs-2", "text": "Ramp needed for elderly voter access in Surulere."},
+                {"id": "obs-1", "text": "Cellular network signal dropped at Dutse Central Ward at 08:30."},
+                {"id": "obs-2", "text": "Ramp needed for elderly voter access in Hadejia."},
             ],
             "threshold": 0.5,
         },
@@ -64,16 +64,16 @@ def test_duplicate_detection_translation_and_anomalies() -> None:
         headers=HEADERS,
         json={
             "lga_series": [
-                {"lga_code": "IKJ", "report_count": 10},
-                {"lga_code": "SUR", "report_count": 11},
-                {"lga_code": "ETI", "report_count": 9},
-                {"lga_code": "ALM", "report_count": 10},
-                {"lga_code": "EPE", "report_count": 50},
+                {"lga_code": "DUT", "report_count": 10},
+                {"lga_code": "HDJ", "report_count": 11},
+                {"lga_code": "GUM", "report_count": 9},
+                {"lga_code": "KZR", "report_count": 10},
+                {"lga_code": "RNG", "report_count": 50},
             ]
         },
     )
     assert anom.status_code == 200
-    assert any(a["lga_code"] == "EPE" for a in anom.json()["anomalies"])
+    assert any(a["lga_code"] == "RNG" for a in anom.json()["anomalies"])
 
 
 def test_ethical_guardrail_blocks_prohibited_requests() -> None:

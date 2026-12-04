@@ -7,7 +7,7 @@ use App\Models\LocalGovernmentArea;
 use App\Models\Observation;
 use App\Models\State;
 use App\Models\User;
-use Database\Seeders\LagosSampleGeographySeeder;
+use Database\Seeders\JigawaGeographySeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -21,17 +21,17 @@ class ObservationAndOfflineSyncTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed([RolesAndPermissionsSeeder::class, LagosSampleGeographySeeder::class]);
+        $this->seed([RolesAndPermissionsSeeder::class, JigawaGeographySeeder::class]);
     }
 
     public function test_idempotent_observation_submission_and_batch_sync_deduplication(): void
     {
-        $state = State::query()->where('code', 'LA')->firstOrFail();
-        $ikeja = LocalGovernmentArea::query()->where('code', 'IKJ')->firstOrFail();
+        $state = State::query()->where('code', 'JG')->firstOrFail();
+        $dutse = LocalGovernmentArea::query()->where('code', 'DUT')->firstOrFail();
 
         $observer = User::factory()->create([
             'assigned_state_id' => $state->id,
-            'assigned_lga_id' => $ikeja->id,
+            'assigned_lga_id' => $dutse->id,
         ]);
         $observer->assignRole('field_observer');
 
@@ -47,8 +47,8 @@ class ObservationAndOfflineSyncTest extends TestCase
             'description' => 'Station opened orderly at 08:15 WAT with calm queue.',
             'original_captured_at' => $capturedAt,
             'location_consent_granted' => true,
-            'latitude' => 6.6018,
-            'longitude' => 3.3515,
+            'latitude' => 11.7562,
+            'longitude' => 9.3389,
         ]);
 
         $first->assertCreated()

@@ -76,7 +76,7 @@
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             if (typeof L === 'undefined') return;
-            const map = L.map('emora-gis-map').setView([6.5244, 3.3792], 11);
+            const map = L.map('emora-gis-map').setView([12.2280, 9.5616], 8);
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 maxZoom: 18,
                 attribution: '&copy; OpenStreetMap contributors | E-Mora Non-Official GIS'

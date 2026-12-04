@@ -7,7 +7,7 @@
 
 ## Executive Overview
 
-**E-Mora (Election Monitoring, Observation, Reporting & Analysis)** is an enterprise-grade, multi-tier election monitoring, field observation, incident management, evidence custody, and situational awareness platform designed for a political party operating an internal election observation programme at state level in Nigeria (initially configured with non-official sample seed data for **Lagos State**), and architected for multi-state and nationwide expansion.
+**E-Mora (Election Monitoring, Observation, Reporting & Analysis)** is an enterprise-grade, multi-tier election monitoring, field observation, incident management, evidence custody, and situational awareness platform designed for a political party operating an internal election observation programme at state level in Nigeria (initially configured for **Jigawa State** across all **27 official Local Government Areas**), and architected for multi-state and nationwide expansion.
 
 > **Important Legal, Ethical, and Non-Official Notice**
 > - E-Mora is strictly an **internal party-operated monitoring and observation system**.

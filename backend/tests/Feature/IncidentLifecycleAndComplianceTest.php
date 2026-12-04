@@ -10,7 +10,7 @@ use App\Models\LocalGovernmentArea;
 use App\Models\State;
 use App\Models\User;
 use Database\Seeders\IncidentCategorySeeder;
-use Database\Seeders\LagosSampleGeographySeeder;
+use Database\Seeders\JigawaGeographySeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -27,17 +27,17 @@ class IncidentLifecycleAndComplianceTest extends TestCase
         $this->seed([
             RolesAndPermissionsSeeder::class,
             IncidentCategorySeeder::class,
-            LagosSampleGeographySeeder::class,
+            JigawaGeographySeeder::class,
         ]);
     }
 
     public function test_full_incident_lifecycle_with_dual_control_closure_and_immutable_history(): void
     {
-        $state = State::query()->where('code', 'LA')->firstOrFail();
-        $ikeja = LocalGovernmentArea::query()->where('code', 'IKJ')->firstOrFail();
+        $state = State::query()->where('code', 'JG')->firstOrFail();
+        $dutse = LocalGovernmentArea::query()->where('code', 'DUT')->firstOrFail();
         $category = IncidentCategory::query()->where('slug', 'communications-outage')->firstOrFail();
 
-        $observer = User::factory()->create(['assigned_state_id' => $state->id, 'assigned_lga_id' => $ikeja->id]);
+        $observer = User::factory()->create(['assigned_state_id' => $state->id, 'assigned_lga_id' => $dutse->id]);
         $observer->assignRole('field_observer');
 
         $manager = User::factory()->create(['assigned_state_id' => $state->id]);
@@ -54,7 +54,7 @@ class IncidentLifecycleAndComplianceTest extends TestCase
         $create = $this->postJson('/api/v1/incidents', [
             'client_uuid' => (string) Str::uuid(),
             'incident_category_id' => $category->id,
-            'title' => 'Cellular signal drop around Alausa Ward',
+            'title' => 'Cellular signal drop around Dutse Central Ward',
             'description' => 'Mobile data connectivity dropped for 20 minutes; SMS fallback active.',
             'severity' => 'high',
             'people_affected_aggregate' => 0,

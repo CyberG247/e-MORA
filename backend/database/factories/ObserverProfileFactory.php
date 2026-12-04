@@ -17,7 +17,7 @@ class ObserverProfileFactory extends Factory
     {
         return [
             'user_id' => User::factory(),
-            'observer_code' => 'EMR-LA-'.fake()->unique()->numerify('####'),
+            'observer_code' => 'EMR-JG-'.fake()->unique()->numerify('####'),
             'state_id' => State::factory(),
             'lga_id' => LocalGovernmentArea::factory(),
             'training_status' => 'completed',

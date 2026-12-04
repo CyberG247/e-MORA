@@ -42,7 +42,7 @@ Inspected on host OS (**Arch Linux**, workspace `/home/bmk/Music/e-mora`):
 | Module | Name | Status |
 |---|---|---|
 | **Module 1** | Executive Dashboard | **Complete & Verified** |
-| **Module 2** | Geographical Management (`State → LGA → Ward → Polling Unit`) | **Complete & Verified** |
+| **Module 2** | Geographical Management (`State → LGA → Ward → Polling Unit`) | **Complete & Verified** | Jigawa State (`JG`) with all 27 official LGAs, 54 wards, 108 PUs + CSV dry-run/commit import |
 | **Module 3** | Observer Management | **Complete & Verified** |
 | **Module 4** | Mobile Field Application (10 screens, offline-first) | **Complete & Verified** |
 | **Module 5** | Incident Management (lifecycle, verification & dual-control) | **Complete & Verified** |

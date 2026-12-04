@@ -13,7 +13,7 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _emailCtrl = TextEditingController(text: 'observer.ikeja@emora.local');
+  final _emailCtrl = TextEditingController(text: 'observer.dutse@emora.local');
   final _passwordCtrl = TextEditingController();
   final _mfaCtrl = TextEditingController();
 

@@ -11,7 +11,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RolesAndPermissionsSeeder::class,
             IncidentCategorySeeder::class,
-            LagosSampleGeographySeeder::class,
+            JigawaGeographySeeder::class,
             SystemSettingsSeeder::class,
             DemoUsersSeeder::class,
         ]);

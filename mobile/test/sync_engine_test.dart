@@ -20,9 +20,9 @@ void main() {
       clientUuid: '22222222-2222-4222-8222-222222222222',
       category: 'queue_status',
       urgency: 'low',
-      description: 'Queue moving smoothly at Alausa sample PU.',
+      description: 'Queue moving smoothly at Dutse Central sample PU.',
       originalCapturedAt: DateTime.utc(2026, 12, 4, 10, 0),
-      assignedLocationLabel: 'Ikeja / Alausa',
+      assignedLocationLabel: 'Dutse / Dutse Central',
     );
     await repo.enqueueObservation(obs);
 

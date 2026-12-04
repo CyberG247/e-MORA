@@ -12,7 +12,7 @@ use App\Models\State;
 use App\Models\User;
 use App\Models\Ward;
 use Database\Seeders\IncidentCategorySeeder;
-use Database\Seeders\LagosSampleGeographySeeder;
+use Database\Seeders\JigawaGeographySeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -29,7 +29,7 @@ class FilamentControlRoomTest extends TestCase
         $this->seed([
             RolesAndPermissionsSeeder::class,
             IncidentCategorySeeder::class,
-            LagosSampleGeographySeeder::class,
+            JigawaGeographySeeder::class,
         ]);
     }
 
@@ -49,14 +49,14 @@ class FilamentControlRoomTest extends TestCase
 
     public function test_all_six_command_dashboards_render_for_their_respective_roles(): void
     {
-        $state = State::query()->where('code', 'LA')->firstOrFail();
-        $ikeja = LocalGovernmentArea::query()->where('code', 'IKJ')->firstOrFail();
+        $state = State::query()->where('code', 'JG')->firstOrFail();
+        $dutse = LocalGovernmentArea::query()->where('code', 'DUT')->firstOrFail();
 
         $cases = [
             ['super_admin', null, 'Super Administrator Command'],
             ['state_director', null, 'State Operations Director Command'],
             ['control_room_manager', null, 'Control Room Manager Command'],
-            ['lga_coordinator', $ikeja->id, 'LGA Coordinator Command'],
+            ['lga_coordinator', $dutse->id, 'LGA Coordinator Command'],
             ['incident_response_officer', null, 'Incident Response Command'],
             ['auditor', null, 'Auditor Compliance Command'],
         ];
@@ -95,35 +95,35 @@ class FilamentControlRoomTest extends TestCase
 
     public function test_filament_incident_resource_enforces_geo_isolation_for_lga_coordinator(): void
     {
-        $state = State::query()->where('code', 'LA')->firstOrFail();
-        $ikeja = LocalGovernmentArea::query()->where('code', 'IKJ')->firstOrFail();
-        $surulere = LocalGovernmentArea::query()->where('code', 'SUR')->firstOrFail();
+        $state = State::query()->where('code', 'JG')->firstOrFail();
+        $dutse = LocalGovernmentArea::query()->where('code', 'DUT')->firstOrFail();
+        $hadejia = LocalGovernmentArea::query()->where('code', 'HDJ')->firstOrFail();
 
-        $ikejaCoord = User::factory()->create(['assigned_state_id' => $state->id, 'assigned_lga_id' => $ikeja->id]);
-        $ikejaCoord->assignRole('lga_coordinator');
+        $dutseCoord = User::factory()->create(['assigned_state_id' => $state->id, 'assigned_lga_id' => $dutse->id]);
+        $dutseCoord->assignRole('lga_coordinator');
 
-        $ikejaIncident = Incident::factory()->create([
+        $dutseIncident = Incident::factory()->create([
             'incident_category_id' => IncidentCategory::first()->id,
             'state_id' => $state->id,
-            'lga_id' => $ikeja->id,
-            'title' => 'Ikeja Queue Incident',
+            'lga_id' => $dutse->id,
+            'title' => 'Dutse Queue Incident',
         ]);
 
-        $surulereIncident = Incident::factory()->create([
+        $hadejiaIncident = Incident::factory()->create([
             'incident_category_id' => IncidentCategory::first()->id,
             'state_id' => $state->id,
-            'lga_id' => $surulere->id,
-            'title' => 'Surulere Restricted Incident',
+            'lga_id' => $hadejia->id,
+            'title' => 'Hadejia Restricted Incident',
         ]);
 
-        $this->actingAs($ikejaCoord);
+        $this->actingAs($dutseCoord);
 
         Livewire::test(ListIncidents::class)
-            ->assertCanSeeTableRecords([$ikejaIncident])
-            ->assertCanNotSeeTableRecords([$surulereIncident]);
+            ->assertCanSeeTableRecords([$dutseIncident])
+            ->assertCanNotSeeTableRecords([$hadejiaIncident]);
 
-        $this->get("/admin/incidents/{$ikejaIncident->id}")->assertOk();
-        $this->assertContains($this->get("/admin/incidents/{$surulereIncident->id}")->status(), [403, 404]);
+        $this->get("/admin/incidents/{$dutseIncident->id}")->assertOk();
+        $this->assertContains($this->get("/admin/incidents/{$hadejiaIncident->id}")->status(), [403, 404]);
     }
 
     public function test_auditor_can_view_audit_logs_read_only_and_cannot_mutate(): void
@@ -144,17 +144,17 @@ class FilamentControlRoomTest extends TestCase
 
     public function test_gis_page_and_data_endpoint_enforce_role_precision_tiers(): void
     {
-        $state = State::query()->where('code', 'LA')->firstOrFail();
-        $ikeja = LocalGovernmentArea::query()->where('code', 'IKJ')->firstOrFail();
-        $ward = Ward::query()->where('lga_id', $ikeja->id)->firstOrFail();
+        $state = State::query()->where('code', 'JG')->firstOrFail();
+        $dutse = LocalGovernmentArea::query()->where('code', 'DUT')->firstOrFail();
+        $ward = Ward::query()->where('lga_id', $dutse->id)->firstOrFail();
 
         Incident::factory()->create([
             'incident_category_id' => IncidentCategory::first()->id,
             'state_id' => $state->id,
-            'lga_id' => $ikeja->id,
+            'lga_id' => $dutse->id,
             'ward_id' => $ward->id,
-            'latitude' => 6.6055555,
-            'longitude' => 3.3555555,
+            'latitude' => 11.7555555,
+            'longitude' => 9.3355555,
         ]);
 
         $director = User::factory()->create(['assigned_state_id' => $state->id]);
@@ -163,7 +163,7 @@ class FilamentControlRoomTest extends TestCase
         $this->actingAs($director)->get('/admin/gis-operational-map')->assertOk()->assertSee('EXACT');
         $this->actingAs($director)->getJson('/admin/gis/data')->assertOk()->assertJsonPath('data.precision_tier', 'exact');
 
-        $lgaCoord = User::factory()->create(['assigned_state_id' => $state->id, 'assigned_lga_id' => $ikeja->id]);
+        $lgaCoord = User::factory()->create(['assigned_state_id' => $state->id, 'assigned_lga_id' => $dutse->id]);
         $lgaCoord->assignRole('lga_coordinator');
         $this->actingAs($lgaCoord)->getJson('/admin/gis/data')->assertOk()->assertJsonPath('data.precision_tier', 'ward_centroid');
 
@@ -175,13 +175,13 @@ class FilamentControlRoomTest extends TestCase
 
     public function test_report_exports_generate_valid_pdf_xlsx_and_csv_with_non_official_disclaimers_and_audit_log(): void
     {
-        $state = State::query()->where('code', 'LA')->firstOrFail();
-        $ikeja = LocalGovernmentArea::query()->where('code', 'IKJ')->firstOrFail();
+        $state = State::query()->where('code', 'JG')->firstOrFail();
+        $dutse = LocalGovernmentArea::query()->where('code', 'DUT')->firstOrFail();
 
         Incident::factory()->create([
             'incident_category_id' => IncidentCategory::first()->id,
             'state_id' => $state->id,
-            'lga_id' => $ikeja->id,
+            'lga_id' => $dutse->id,
             'title' => 'Sample Export Incident',
         ]);
 

@@ -10,7 +10,7 @@ use App\Models\State;
 use App\Models\User;
 use App\Models\Ward;
 use Database\Seeders\IncidentCategorySeeder;
-use Database\Seeders\LagosSampleGeographySeeder;
+use Database\Seeders\JigawaGeographySeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -26,60 +26,60 @@ class GeographicIsolationAndRbacTest extends TestCase
         $this->seed([
             RolesAndPermissionsSeeder::class,
             IncidentCategorySeeder::class,
-            LagosSampleGeographySeeder::class,
+            JigawaGeographySeeder::class,
         ]);
     }
 
     public function test_lga_coordinator_cannot_access_another_lga_incident_or_list_it(): void
     {
-        $state = State::query()->where('code', 'LA')->firstOrFail();
-        $ikeja = LocalGovernmentArea::query()->where('code', 'IKJ')->firstOrFail();
-        $surulere = LocalGovernmentArea::query()->where('code', 'SUR')->firstOrFail();
-        $surulereWard = Ward::query()->where('lga_id', $surulere->id)->firstOrFail();
+        $state = State::query()->where('code', 'JG')->firstOrFail();
+        $dutse = LocalGovernmentArea::query()->where('code', 'DUT')->firstOrFail();
+        $hadejia = LocalGovernmentArea::query()->where('code', 'HDJ')->firstOrFail();
+        $hadejiaWard = Ward::query()->where('lga_id', $hadejia->id)->firstOrFail();
 
-        $ikejaCoord = User::factory()->create([
+        $dutseCoord = User::factory()->create([
             'assigned_state_id' => $state->id,
-            'assigned_lga_id' => $ikeja->id,
+            'assigned_lga_id' => $dutse->id,
         ]);
-        $ikejaCoord->assignRole('lga_coordinator');
+        $dutseCoord->assignRole('lga_coordinator');
 
-        $surulereReporter = User::factory()->create([
+        $hadejiaReporter = User::factory()->create([
             'assigned_state_id' => $state->id,
-            'assigned_lga_id' => $surulere->id,
+            'assigned_lga_id' => $hadejia->id,
         ]);
-        $surulereReporter->assignRole('field_observer');
+        $hadejiaReporter->assignRole('field_observer');
 
-        $surulereIncident = Incident::factory()->create([
+        $hadejiaIncident = Incident::factory()->create([
             'incident_category_id' => IncidentCategory::first()->id,
-            'reporter_user_id' => $surulereReporter->id,
+            'reporter_user_id' => $hadejiaReporter->id,
             'state_id' => $state->id,
-            'lga_id' => $surulere->id,
-            'ward_id' => $surulereWard->id,
-            'latitude' => 6.4991234,
-            'longitude' => 3.3581234,
+            'lga_id' => $hadejia->id,
+            'ward_id' => $hadejiaWard->id,
+            'latitude' => 12.4561234,
+            'longitude' => 10.0441234,
         ]);
 
-        Sanctum::actingAs($ikejaCoord);
+        Sanctum::actingAs($dutseCoord);
 
         $this->getJson('/api/v1/incidents')
             ->assertOk()
             ->assertJsonCount(0, 'data.data');
 
-        $this->getJson("/api/v1/incidents/{$surulereIncident->public_id}")
+        $this->getJson("/api/v1/incidents/{$hadejiaIncident->public_id}")
             ->assertForbidden();
     }
 
     public function test_auditor_is_strictly_read_only_across_mutations(): void
     {
-        $state = State::query()->where('code', 'LA')->firstOrFail();
-        $ikeja = LocalGovernmentArea::query()->where('code', 'IKJ')->firstOrFail();
+        $state = State::query()->where('code', 'JG')->firstOrFail();
+        $dutse = LocalGovernmentArea::query()->where('code', 'DUT')->firstOrFail();
         $auditor = User::factory()->create(['assigned_state_id' => $state->id]);
         $auditor->assignRole('auditor');
 
         $incident = Incident::factory()->create([
             'incident_category_id' => IncidentCategory::first()->id,
             'state_id' => $state->id,
-            'lga_id' => $ikeja->id,
+            'lga_id' => $dutse->id,
         ]);
 
         Sanctum::actingAs($auditor);
@@ -101,17 +101,17 @@ class GeographicIsolationAndRbacTest extends TestCase
 
     public function test_gis_coordinate_precision_is_redacted_according_to_role(): void
     {
-        $state = State::query()->where('code', 'LA')->firstOrFail();
-        $ikeja = LocalGovernmentArea::query()->where('code', 'IKJ')->firstOrFail();
-        $ward = Ward::query()->where('lga_id', $ikeja->id)->firstOrFail();
+        $state = State::query()->where('code', 'JG')->firstOrFail();
+        $dutse = LocalGovernmentArea::query()->where('code', 'DUT')->firstOrFail();
+        $ward = Ward::query()->where('lga_id', $dutse->id)->firstOrFail();
 
-        $exactLat = 6.6098765;
-        $exactLng = 3.3598765;
+        $exactLat = 11.7598765;
+        $exactLng = 9.3398765;
 
         Incident::factory()->create([
             'incident_category_id' => IncidentCategory::first()->id,
             'state_id' => $state->id,
-            'lga_id' => $ikeja->id,
+            'lga_id' => $dutse->id,
             'ward_id' => $ward->id,
             'latitude' => $exactLat,
             'longitude' => $exactLng,
@@ -127,7 +127,7 @@ class GeographicIsolationAndRbacTest extends TestCase
         $this->assertEquals($exactLat, $exactResp->json('data.features.0.geometry.coordinates.1'));
 
         // 2. LGA Coordinator -> WARD_CENTROID only (exact coords redacted)
-        $lgaCoord = User::factory()->create(['assigned_state_id' => $state->id, 'assigned_lga_id' => $ikeja->id]);
+        $lgaCoord = User::factory()->create(['assigned_state_id' => $state->id, 'assigned_lga_id' => $dutse->id]);
         $lgaCoord->assignRole('lga_coordinator');
         Sanctum::actingAs($lgaCoord);
 
@@ -146,7 +146,7 @@ class GeographicIsolationAndRbacTest extends TestCase
         $this->assertSame(1, $aggResp->json('data.features.0.properties.incident_count'));
 
         // 4. Field Observer -> Forbidden from GIS situational map
-        $observer = User::factory()->create(['assigned_state_id' => $state->id, 'assigned_lga_id' => $ikeja->id]);
+        $observer = User::factory()->create(['assigned_state_id' => $state->id, 'assigned_lga_id' => $dutse->id]);
         $observer->assignRole('field_observer');
         Sanctum::actingAs($observer);
 

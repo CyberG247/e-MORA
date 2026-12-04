@@ -17,8 +17,8 @@ class WardFactory extends Factory
             'lga_id' => LocalGovernmentArea::factory(),
             'code' => 'WRD-'.fake()->unique()->numerify('####'),
             'name' => 'Ward '.fake()->word(),
-            'center_lat' => 6.55 + fake()->randomFloat(4, -0.05, 0.05),
-            'center_lng' => 3.35 + fake()->randomFloat(4, -0.05, 0.05),
+            'center_lat' => 11.7562 + fake()->randomFloat(4, -0.05, 0.05),
+            'center_lng' => 9.3389 + fake()->randomFloat(4, -0.05, 0.05),
             'data_source' => 'E-Mora Sample Non-Official Seed Data',
             'verification_status' => 'source_verified',
         ];

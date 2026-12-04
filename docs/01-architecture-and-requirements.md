@@ -4,7 +4,7 @@
 **Tagline:** *Situational Awareness. Responsible Reporting. Secure Operations.*  
 **Organisation:** SecureNet Infrastructure Consult Limited  
 **Document Version:** 1.0 (Phase 1 Baseline)  
-**Initial Deployment Scope:** Single Nigerian state (configurable sample seed: **Lagos State**, explicitly marked non-official), architected for multi-state and nationwide expansion.
+**Initial Deployment Scope:** Single Nigerian state (**Jigawa State** across all **27 Local Government Areas**, with sample non-official ward/polling-unit coordinates), architected for multi-state and nationwide expansion.
 
 ---
 
@@ -147,7 +147,7 @@ stateDiagram-v2
 - **Data Provenance:** Every geographic record stores `data_source`, `source_reference`, and `verification_status` (`unverified`, `source_verified`, `disputed`) so unvalidated coordinates/names are explicitly tracked.
 
 ### Module 3: Observer Management
-- **Data Fields:** Full name, unique observer identification code (e.g., `EMR-LA-0001`), phone number, email, assigned state, LGA, ward, optional polling-unit reference, assigned coordinator, training status, account status, and encrypted emergency contact (restricted access).
+- **Data Fields:** Full name, unique observer identification code (e.g., `EMR-JG-0001`), phone number, email, assigned state, LGA, ward, optional polling-unit reference, assigned coordinator, training status, account status, and encrypted emergency contact (restricted access).
 - **Capabilities:** Onboarding workflow, administrative approval before activation, assignment & reassignment history, training completion tracking, status management, activity timeline, suspension, and restricted-access exportable deployment rosters.
 - **Privacy Guardrail:** Explicitly prohibits fields for voter choices, political opinions, NIN/BVN unless legally mandated and separately governed, or non-essential personal details.
 
@@ -240,7 +240,7 @@ e-mora/
 │   ├── database/
 │   │   ├── migrations/
 │   │   ├── factories/
-│   │   └── seeders/                 # Roles/Permissions, Categories, Sample Lagos State Hierarchy
+│   │   └── seeders/                 # Roles/Permissions, Categories, Jigawa State (27 LGAs) Hierarchy
 │   └── tests/                       # Unit, Feature, Policy, API, AuditChain tests
 ├── mobile/                          # Flutter 3.47+ (scaffolded in Phase 4)
 ├── ai-service/                      # Python FastAPI (built in Phase 6)
@@ -271,7 +271,7 @@ e-mora/
 ## 7. Phased Implementation Roadmap & Exit Criteria
 
 1. **Phase 1 — Discovery & Architecture:** Monorepo initialized; architecture, 30-table ERD, security, 12-role RBAC matrix, physical control room + BoQ, and DR docs approved.
-2. **Phase 2 — Backend Foundation:** Laravel 12 installed; 30 migrations & sample Lagos seeders running on MySQL/MariaDB; Sanctum + MFA + geo-scoped policies + hash-chained audit logs passing automated tests.
+2. **Phase 2 — Backend Foundation:** Laravel 12 installed; 32-table migrations & Jigawa State (27 LGAs) seeders running on MySQL/SQLite; Sanctum + MFA + geo-scoped policies + hash-chained audit logs passing automated tests.
 3. **Phase 3 — Core Web & Filament Control Room:** 6 role-specific dashboards, all core Filament resources, evidence custody, result-sheet review, and PDF/CSV/Excel exports verified by feature & policy tests.
 4. **Phase 4 — Mobile Field Application:** Flutter Android app with 10 screens, encrypted offline storage, idempotent sync, and media upload passing `flutter test`.
 5. **Phase 5 — GIS & Analytics:** Interactive Leaflet/OSM map with clustering, gap detection, and verified coordinate redaction by role.
