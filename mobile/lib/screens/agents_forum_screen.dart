@@ -15,12 +15,12 @@ class AgentsForumScreen extends StatefulWidget {
 
 class _AgentsForumScreenState extends State<AgentsForumScreen> {
   static const List<Color> _senderPalette = [
-    Color(0xFFD94E28),
-    Color(0xFF008751),
-    Color(0xFF2563EB),
+    Color(0xFFE62B34),
+    Color(0xFF3BA656),
+    Color(0xFF1E9FD0),
+    Color(0xFF885623),
+    Color(0xFF267D3E),
     Color(0xFF7C3AED),
-    Color(0xFFB4821E),
-    Color(0xFF0D9488),
   ];
 
   static const Color _chatCanvas = Color(0xFFEFEAE2);

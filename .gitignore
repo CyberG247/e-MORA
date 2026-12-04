@@ -20,28 +20,13 @@ Thumbs.db
 *.keystore
 secrets/
 
-# Laravel / PHP (backend/)
-/backend/vendor/
-/backend/node_modules/
-/backend/public/build/
-/backend/public/hot
-/backend/public/storage
-/backend/storage/*.key
-/backend/storage/app/*
-!/backend/storage/app/.gitignore
-!/backend/storage/app/public/
-/backend/storage/app/public/*
-!/backend/storage/app/public/.gitignore
-/backend/storage/framework/cache/*
-/backend/storage/framework/sessions/*
-/backend/storage/framework/views/*
-/backend/storage/logs/*.log
-/backend/bootstrap/cache/*.php
-!/backend/bootstrap/cache/.gitignore
-/backend/.phpunit.result.cache
-/backend/Homestead.json
-/backend/Homestead.yaml
-/backend/auth.json
+# Node.js Server (server/)
+/server/node_modules/
+**/node_modules/
+/server/data/*.sqlite
+/server/data/*.sqlite-*
+/server/storage/evidence/*
+!/server/storage/evidence/.gitkeep
 
 # Flutter / Dart (mobile/)
 /mobile/.dart_tool/

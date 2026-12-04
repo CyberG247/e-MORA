@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>E-Mora — Jigawa Polling Agents Group Chat Forum</title>
+  <link rel="stylesheet" href="/css/emora-apc.css" />
+</head>
+<body>
+  <div class="apc-tricolor-strip"></div>
+  <div class="emora-disclaimer">
+    E-Mora — Internal Party Observation System &bull; Non-Official Data (Not Affiliated with INEC)
+  </div>
+
+  <header class="apc-topbar">
+    <div class="apc-brand">
+      <img src="/assets/apc-logo.png" alt="APC Logo" />
+      <div>
+        <div class="apc-brand-title">Agents Group Chat Forum</div>
+        <div id="forum-user-sub" class="apc-brand-sub">Shared communication across all 27 Jigawa LGAs</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a href="/" class="apc-btn apc-btn-outline">Home</a>
+      <a href="/emergency" class="apc-btn apc-btn-red">Emergency SOS</a>
+      <button id="forum-logout-btn" type="button" class="apc-btn apc-btn-outline" style="display:none;">Sign Out</button>
+    </div>
+  </header>
+
+  <main style="max-width:820px;margin:20px auto;padding:0 16px 36px;">
+    <section id="forum-login-card" class="apc-card" style="max-width:460px;margin:28px auto;border-top:5px solid #5DC4E7;display:none;">
+      <span class="apc-pill apc-pill-blue" style="margin-bottom:10px;">SHARED GROUP FORUM</span>
+      <h2 style="margin:0 0 6px;font-size:22px;">Sign In to Polling Agents Forum</h2>
+      <p style="margin:0 0 16px;font-size:13px;color:#526071;">Sign in to ask questions and chat with polling agents across all 27 LGAs.</p>
+      <div id="forum-login-err" style="display:none;background:#FEF2F2;color:#C51D25;padding:10px;border-radius:8px;font-size:13px;margin-bottom:12px;"></div>
+      <form id="forum-login-form" style="display:grid;gap:12px;">
+        <input id="forum-email" type="email" class="apc-input" value="observer.dutse@emora.local" required />
+        <input id="forum-password" type="password" class="apc-input" value="Emora@2026!Secure" required />
+        <button type="submit" class="apc-btn apc-btn-green">Enter Group Chat Forum</button>
+      </form>
+    </section>
+
+    <div id="standalone-forum-mount"></div>
+  </main>
+
+  <script src="/js/forum-widget.js"></script>
+  <script>
+    (async function () {
+      const loginCard = document.getElementById('forum-login-card');
+      const mountEl = document.getElementById('standalone-forum-mount');
+      const logoutBtn = document.getElementById('forum-logout-btn');
+      const subEl = document.getElementById('forum-user-sub');
+
+      async function boot() {
+        const res = await fetch('/api/v1/auth/me', { headers: { Accept: 'application/json' } });
+        if (!res.ok) {
+          loginCard.style.display = 'block';
+          mountEl.innerHTML = '';
+          logoutBtn.style.display = 'none';
+          return;
+        }
+        const u = (await res.json()).data;
+        loginCard.style.display = 'none';
+        logoutBtn.style.display = 'inline-flex';
+        subEl.textContent = `${u.name} (${u.observer_profile?.observer_code || u.role})`;
+        window.EmoraForumWidget.mount('standalone-forum-mount', { height: '540px' });
+      }
+
+      document.getElementById('forum-login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const err = document.getElementById('forum-login-err');
+        err.style.display = 'none';
+        const res = await fetch('/api/v1/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            email: document.getElementById('forum-email').value,
+            password: document.getElementById('forum-password').value,
+          }),
+        });
+        if (!res.ok) {
+          const d = await res.json().catch(() => ({}));
+          err.textContent = d.message || 'Sign-in failed.';
+          err.style.display = 'block';
+          return;
+        }
+        boot();
+      });
+
+      logoutBtn.addEventListener('click', async () => {
+        await fetch('/api/v1/auth/logout', { method: 'POST' });
+        location.reload();
+      });
+
+      boot();
+    })();
+  </script>
+</body>
+</html>

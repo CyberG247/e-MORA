@@ -1,0 +1,341 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const config = require('../src/config');
+config.evidenceDir = fs.mkdtempSync(path.join(os.tmpdir(), 'emora-ev-'));
+
+const { createDatabase } = require('../src/db/database');
+const { seedDatabase } = require('../src/db/seed');
+const { createApp } = require('../src/app');
+const { verifyAuditChain } = require('../src/services/security');
+
+async function startTestServer() {
+  const db = createDatabase(':memory:');
+  seedDatabase(db);
+  const app = createApp(db);
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+  return {
+    db,
+    baseUrl,
+    close: () => new Promise((resolve) => {
+      server.close(() => {
+        db.close();
+        resolve();
+      });
+    }),
+  };
+}
+
+async function login(baseUrl, email, password = config.demoPassword) {
+  const res = await fetch(`${baseUrl}/api/v1/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password, device_name: 'node-test' }),
+  });
+  const body = await res.json();
+  return { status: res.status, body, token: body?.data?.token };
+}
+
+test('E-Mora Node.js full enterprise platform verification', async (t) => {
+  const srv = await startTestServer();
+  t.after(() => srv.close());
+
+  await t.test('1. Health endpoint, Jigawa 27 LGAs / 287 Wards / 4,509 PUs, Canva Sans & APC palette HTML', async () => {
+    const h = await fetch(`${srv.baseUrl}/api/v1/health`);
+    assert.equal(h.status, 200);
+    const hJson = await h.json();
+    assert.equal(hJson.data.status, 'healthy');
+    assert.deepEqual(hJson.data.geography, { lgas: 27, wards: 287, polling_units: 4509 });
+
+    for (const p of ['/', '/admin', '/emergency', '/forum', '/css/emora-apc.css']) {
+      const r = await fetch(`${srv.baseUrl}${p}`);
+      assert.equal(r.status, 200, `${p} must return 200`);
+    }
+
+    const css = await (await fetch(`${srv.baseUrl}/css/emora-apc.css`)).text();
+    assert.match(css, /Canva Sans/);
+    assert.match(css, /#3BA656/);
+    assert.match(css, /#5DC4E7/);
+    assert.match(css, /#E62B34/);
+  });
+
+  await t.test('2. Auth security: scrypt verification, lockout after 5 failures, field observer blocked from admin', async () => {
+    const ok = await login(srv.baseUrl, 'superadmin@emora.local');
+    assert.equal(ok.status, 200);
+    assert.equal(ok.body.data.user.can_access_admin, true);
+
+    const obs = await login(srv.baseUrl, 'observer.dutse@emora.local');
+    assert.equal(obs.status, 200);
+    assert.equal(obs.body.data.user.can_access_admin, false);
+
+    for (let i = 0; i < 4; i += 1) {
+      const bad = await login(srv.baseUrl, 'director@emora.local', 'WrongPass!');
+      assert.equal(bad.status, 401);
+    }
+    const fifth = await login(srv.baseUrl, 'director@emora.local', 'WrongPass!');
+    assert.equal(fifth.status, 423);
+
+    // Unlock director for remaining tests
+    srv.db.prepare("UPDATE users SET failed_login_attempts = 0, locked_until = NULL WHERE email = 'director@emora.local'").run();
+  });
+
+  await t.test('3. GIS geography precision tiers & 287 wards / 4,509 PUs payload', async () => {
+    const { token: adminToken } = await login(srv.baseUrl, 'superadmin@emora.local');
+    const g = await fetch(`${srv.baseUrl}/api/v1/gis/geography`, { headers: { Authorization: `Bearer ${adminToken}` } });
+    assert.equal(g.status, 200);
+    const gData = (await g.json()).data;
+    assert.equal(gData.precision_tier, 'exact');
+    assert.deepEqual(gData.summary, { lgas: 27, wards: 287, polling_units: 4509 });
+    assert.equal(gData.wards.length, 287);
+    assert.equal(gData.polling_units.length, 4509);
+
+    const { token: lgaToken } = await login(srv.baseUrl, 'dutse.coord@emora.local');
+    const lgaG = await fetch(`${srv.baseUrl}/api/v1/gis/geography`, { headers: { Authorization: `Bearer ${lgaToken}` } });
+    const lgaData = (await lgaG.json()).data;
+    assert.equal(lgaData.precision_tier, 'ward_centroid');
+    assert.equal(lgaData.summary.lgas, 1);
+    assert.equal(lgaData.polling_units.length, 0);
+
+    const { token: viewerToken } = await login(srv.baseUrl, 'viewer@emora.local');
+    const vG = await fetch(`${srv.baseUrl}/api/v1/gis/geography`, { headers: { Authorization: `Bearer ${viewerToken}` } });
+    const vData = (await vG.json()).data;
+    assert.equal(vData.precision_tier, 'lga_aggregate');
+    assert.equal(vData.wards.length, 0);
+    assert.equal(vData.polling_units.length, 0);
+  });
+
+  await t.test('4. Offline sync deduplication, geo-isolation, dual-control closure & AI advisory fallback', async () => {
+    const { token: obsToken } = await login(srv.baseUrl, 'observer.dutse@emora.local');
+    const clientUuid = crypto.randomUUID();
+    const syncRes = await fetch(`${srv.baseUrl}/api/v1/sync/batch`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${obsToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        entity_type: 'observations',
+        items: [
+          { client_uuid: clientUuid, category: 'materials', urgency: 'low', description: 'Materials arrived cleanly.' },
+          { client_uuid: clientUuid, category: 'materials', urgency: 'low', description: 'Materials arrived cleanly.' },
+        ],
+      }),
+    });
+    assert.equal(syncRes.status, 200);
+    const syncData = (await syncRes.json()).data;
+    assert.equal(syncData.items_accepted, 1);
+    assert.equal(syncData.items_deduplicated, 1);
+
+    const { token: dutseToken } = await login(srv.baseUrl, 'dutse.coord@emora.local');
+    const incRes = await fetch(`${srv.baseUrl}/api/v1/incidents`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${dutseToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: 'Queue delay in Dutse',
+        description: 'Temporary delay observed.',
+        severity: 'high',
+      }),
+    });
+    assert.equal(incRes.status, 201);
+    const incPublicId = (await incRes.json()).data.public_id;
+
+    // Hadejia coordinator cannot view Dutse incident
+    const { token: hadejiaToken } = await login(srv.baseUrl, 'hadejia.coord@emora.local');
+    const denied = await fetch(`${srv.baseUrl}/api/v1/incidents/${incPublicId}`, {
+      headers: { Authorization: `Bearer ${hadejiaToken}` },
+    });
+    assert.equal(denied.status, 403);
+
+    // Reporter (Dutse Coord) lacks close permission & dual-control blocks self-closure
+    const selfClose = await fetch(`${srv.baseUrl}/api/v1/incidents/${incPublicId}/transition`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${dutseToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lifecycle_status: 'closed', verification_status: 'closed', reason: 'Self close attempt' }),
+    });
+    assert.equal(selfClose.status, 403);
+
+    // Independent manager can approve closure + trigger AI advisory fallback
+    const { token: mgrToken } = await login(srv.baseUrl, 'manager@emora.local');
+    const aiRes = await fetch(`${srv.baseUrl}/api/v1/incidents/${incPublicId}/ai-advisory`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${mgrToken}` },
+    });
+    assert.equal(aiRes.status, 200);
+    assert.equal((await aiRes.json()).data.is_machine_generated, true);
+
+    const closeRes = await fetch(`${srv.baseUrl}/api/v1/incidents/${incPublicId}/transition`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${mgrToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lifecycle_status: 'closed', verification_status: 'closed', reason: 'Verified resolved.' }),
+    });
+    assert.equal(closeRes.status, 200);
+  });
+
+  await t.test('5. Emergency SOS trigger, scoped notifications, active alarm feed, and Control Room acknowledgment', async () => {
+    const { token: obsToken } = await login(srv.baseUrl, 'observer.dutse@emora.local');
+    const sosUuid = crypto.randomUUID();
+    const sosRes = await fetch(`${srv.baseUrl}/api/v1/emergency-alerts`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${obsToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        client_uuid: sosUuid,
+        emergency_type: 'ballot_box_snatching',
+        description: 'Thugs attempting ballot box stealing at Dutse PU.',
+        location_consent_granted: true,
+        latitude: 11.7562,
+        longitude: 9.3389,
+      }),
+    });
+    assert.equal(sosRes.status, 201);
+    const alertPublicId = (await sosRes.json()).data.alert.public_id;
+
+    // Duplicate retry deduplicates cleanly
+    const dupRes = await fetch(`${srv.baseUrl}/api/v1/emergency-alerts`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${obsToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ client_uuid: sosUuid, emergency_type: 'ballot_box_snatching' }),
+    });
+    assert.equal(dupRes.status, 200);
+    assert.equal((await dupRes.json()).meta.deduplicated, true);
+
+    // Scoped notifications: Dutse coordinator receives notification, Hadejia coordinator receives 0
+    const { token: dutseToken } = await login(srv.baseUrl, 'dutse.coord@emora.local');
+    const { token: hadejiaToken } = await login(srv.baseUrl, 'hadejia.coord@emora.local');
+    const dNotif = await (await fetch(`${srv.baseUrl}/api/v1/notifications`, { headers: { Authorization: `Bearer ${dutseToken}` } })).json();
+    const hNotif = await (await fetch(`${srv.baseUrl}/api/v1/notifications`, { headers: { Authorization: `Bearer ${hadejiaToken}` } })).json();
+    assert.ok(dNotif.data.length >= 1);
+    assert.equal(hNotif.data.length, 0);
+
+    // Auditor cannot acknowledge
+    const { token: audToken } = await login(srv.baseUrl, 'auditor@emora.local');
+    const audAck = await fetch(`${srv.baseUrl}/api/v1/emergency-alerts/${alertPublicId}/acknowledge`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${audToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ notes: 'Auditor blocked' }),
+    });
+    assert.equal(audAck.status, 403);
+
+    // Manager acknowledges and silences active alarm
+    const { token: mgrToken } = await login(srv.baseUrl, 'manager@emora.local');
+    const ack = await fetch(`${srv.baseUrl}/api/v1/emergency-alerts/${alertPublicId}/acknowledge`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${mgrToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ notes: 'Security dispatched.' }),
+    });
+    assert.equal(ack.status, 200);
+    assert.equal((await ack.json()).data.status, 'acknowledged');
+
+    const activeAfter = await (await fetch(`${srv.baseUrl}/api/v1/emergency-alerts/active`, {
+      headers: { Authorization: `Bearer ${mgrToken}` },
+    })).json();
+    assert.equal(activeAfter.data.length, 0);
+  });
+
+  await t.test('6. Shared Polling Agents Forum across LGAs, read-only oversight, pin/moderate & WhatsApp metadata', async () => {
+    const { token: dutseObs } = await login(srv.baseUrl, 'observer.dutse@emora.local');
+    const { token: hadejiaObs } = await login(srv.baseUrl, 'observer.hadejia@emora.local');
+
+    const postQ = await fetch(`${srv.baseUrl}/api/v1/forum/messages`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${dutseObs}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic: 'accreditation', body: 'Has accreditation started across Jigawa?' }),
+    });
+    assert.equal(postQ.status, 201);
+    const q = (await postQ.json()).data;
+    assert.ok(q.author_id > 0);
+    assert.equal(q.date_label, 'Today');
+
+    const listH = await (await fetch(`${srv.baseUrl}/api/v1/forum/messages`, {
+      headers: { Authorization: `Bearer ${hadejiaObs}` },
+    })).json();
+    assert.ok(listH.data.messages.some((m) => m.body === 'Has accreditation started across Jigawa?'));
+
+    const replyR = await fetch(`${srv.baseUrl}/api/v1/forum/messages`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${hadejiaObs}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topic: 'accreditation', reply_to_message_id: q.id, body: 'Yes, Hadejia is calm.' }),
+    });
+    assert.equal(replyR.status, 201);
+    assert.equal((await replyR.json()).data.reply_to.id, q.id);
+
+    // Auditor & Viewer are read-only on forum
+    const { token: audToken } = await login(srv.baseUrl, 'auditor@emora.local');
+    const audPost = await fetch(`${srv.baseUrl}/api/v1/forum/messages`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${audToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ body: 'Read only' }),
+    });
+    assert.equal(audPost.status, 403);
+
+    // Moderator can pin & hide while preserving original text in DB
+    const { token: mgrToken } = await login(srv.baseUrl, 'manager@emora.local');
+    const modRes = await fetch(`${srv.baseUrl}/api/v1/forum/messages/${q.public_id}/moderate`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${mgrToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reason: 'Compliance test' }),
+    });
+    assert.equal(modRes.status, 200);
+    assert.equal((await modRes.json()).data.body, '[Message hidden by Control Room moderator]');
+  });
+
+  await t.test('7. Evidence upload (JPEG/EICAR), result discrepancy flagging, CSV import, reports & SHA-256 audit chain', async () => {
+    const { token: obsToken } = await login(srv.baseUrl, 'observer.dutse@emora.local');
+    const { token: hadObsToken } = await login(srv.baseUrl, 'observer.hadejia@emora.local');
+    const { token: dirToken } = await login(srv.baseUrl, 'superadmin@emora.local');
+
+    // Valid JPEG magic header upload
+    const jpegForm = new FormData();
+    jpegForm.append('description', 'Valid polling unit scene');
+    jpegForm.append('file', new Blob([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46])], { type: 'image/jpeg' }), 'unit.jpg');
+    const upOk = await fetch(`${srv.baseUrl}/api/v1/evidence`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${obsToken}` },
+      body: jpegForm,
+    });
+    assert.equal(upOk.status, 201);
+
+    // EICAR rejection
+    const eicarForm = new FormData();
+    eicarForm.append('description', 'Bad malware');
+    eicarForm.append('file', new Blob([Buffer.from('X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*')], { type: 'text/plain' }), 'fake.jpg');
+    const upBad = await fetch(`${srv.baseUrl}/api/v1/evidence`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${obsToken}` },
+      body: eicarForm,
+    });
+    assert.equal(upBad.status, 422);
+
+    // Result discrepancy flagging on PU 1
+    const r1 = await fetch(`${srv.baseUrl}/api/v1/result-documents`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${obsToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ polling_unit_id: 1, election_type: 'governorship', total_valid_votes_observed: 220 }),
+    });
+    assert.equal(r1.status, 201);
+
+    const r2 = await fetch(`${srv.baseUrl}/api/v1/result-documents`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${hadObsToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ polling_unit_id: 1, election_type: 'governorship', total_valid_votes_observed: 350 }),
+    });
+    assert.equal(r2.status, 201);
+    assert.equal((await r2.json()).data.discrepancy_flag, 1);
+
+    // Report CSV export includes non-official banner
+    const csvRes = await fetch(`${srv.baseUrl}/api/v1/reports/export?format=csv`, {
+      headers: { Authorization: `Bearer ${dirToken}` },
+    });
+    assert.equal(csvRes.status, 200);
+    assert.match(await csvRes.text(), /INTERNAL PARTY OBSERVATION/);
+
+    // Audit SHA-256 hash chain verifies cleanly
+    const verify = verifyAuditChain(srv.db);
+    assert.equal(verify.valid, true);
+    assert.ok(verify.checked >= 5);
+  });
+});

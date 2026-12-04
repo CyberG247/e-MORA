@@ -1,12 +1,12 @@
 {
   "name": "e-mora",
   "private": true,
-  "description": "E-Mora (Election Monitoring, Observation, Reporting & Analysis)",
+  "description": "E-Mora (Election Monitoring, Observation, Reporting & Analysis) — Node.js Control Room, FastAPI AI & Flutter Mobile",
   "scripts": {
     "dev": "bash ./start-emora.sh",
     "start": "bash ./start-emora.sh",
-    "build": "npm --prefix backend run build",
-    "test": "bash -c 'export PATH=\"$HOME/.config/herd-lite/bin:$PATH\" PHP_INI_SCAN_DIR=\"$HOME/.config/herd-lite/bin\"; (cd backend && php artisan test && php artisan emora:audit-verify) && (cd ai-service && PYTHONPATH=. .venv/bin/pytest -v tests) && (cd mobile && /home/bmk/development/flutter/bin/flutter test)'",
-    "health": "export PATH=\"$HOME/.config/herd-lite/bin:$PATH\" PHP_INI_SCAN_DIR=\"$HOME/.config/herd-lite/bin\" && ./infra/scripts/healthcheck.sh"
+    "build": "npm --prefix server run seed",
+    "test": "bash -c '(cd server && npm test && npm run audit:verify) && (cd ai-service && PYTHONPATH=. .venv/bin/pytest -v tests) && (cd mobile && /home/bmk/development/flutter/bin/flutter test)'",
+    "health": "./infra/scripts/healthcheck.sh"
   }
 }

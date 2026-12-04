@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>E-Mora — Polling Agent Emergency SOS &amp; Group Forum</title>
+  <link rel="stylesheet" href="/css/emora-apc.css" />
+  <style>
+    .sos-wrap { max-width: 860px; margin: 22px auto; padding: 0 16px 40px; }
+    .sos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 12px 0 16px; }
+    .sos-type-btn {
+      border: 2px solid #E2E8F0;
+      background: #FFFFFF;
+      border-radius: 12px;
+      padding: 13px 14px;
+      text-align: left;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #111827;
+      cursor: pointer;
+    }
+    .sos-type-btn.selected {
+      border-color: #E62B34;
+      background: #FEF2F2;
+      color: #C51D25;
+      box-shadow: 0 0 0 3px rgba(230, 43, 52, 0.16);
+    }
+  </style>
+</head>
+<body>
+  <div class="apc-tricolor-strip"></div>
+  <div class="emora-disclaimer">
+    E-Mora — Internal Party Observation System &bull; Non-Official Data (Not Affiliated with INEC)
+  </div>
+
+  <header class="apc-topbar">
+    <div class="apc-brand">
+      <img src="/assets/apc-logo.png" alt="APC Logo" />
+      <div>
+        <div class="apc-brand-title">Polling Agent SOS &amp; Forum</div>
+        <div id="agent-sector-label" class="apc-brand-sub">Sign in to trigger Emergency SOS &amp; join shared Jigawa agents chat</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <a href="/" class="apc-btn apc-btn-outline">Home</a>
+      <a href="/forum" class="apc-btn apc-btn-blue">Full-Screen Forum</a>
+      <button id="agent-logout-btn" type="button" class="apc-btn apc-btn-outline" style="display:none;">Sign Out</button>
+    </div>
+  </header>
+
+  <main class="sos-wrap">
+    <!-- Login Card -->
+    <section id="agent-login-section" class="apc-card" style="max-width:460px;margin:28px auto;border-top:5px solid #E62B34;">
+      <span class="apc-pill apc-pill-red" style="margin-bottom:10px;">POLLING AGENT ACCESS</span>
+      <h2 style="margin:0 0 6px;font-size:22px;">Direct Field SOS &amp; Forum Sign-In</h2>
+      <p style="margin:0 0 16px;font-size:13px;color:#526071;">Sign in with your E-Mora observer account (e.g., <code>observer.dutse@emora.local</code> or <code>observer.hadejia@emora.local</code>).</p>
+      <div id="agent-login-err" style="display:none;background:#FEF2F2;color:#C51D25;border:1px solid #FCA5A5;border-radius:8px;padding:10px;font-size:13px;margin-bottom:12px;"></div>
+      <form id="agent-login-form" style="display:grid;gap:12px;">
+        <div>
+          <label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:5px;color:#267D3E;">Email</label>
+          <input id="agent-email" type="email" class="apc-input" value="observer.dutse@emora.local" required />
+        </div>
+        <div>
+          <label style="display:block;font-size:12.5px;font-weight:700;margin-bottom:5px;color:#267D3E;">Password</label>
+          <input id="agent-password" type="password" class="apc-input" value="Emora@2026!Secure" required />
+        </div>
+        <button type="submit" class="apc-btn apc-btn-green" style="padding:12px;">Sign In to Emergency Portal &amp; Group Forum</button>
+      </form>
+    </section>
+
+    <!-- Authenticated SOS + Embedded Forum -->
+    <section id="agent-portal-section" style="display:none;gap:20px;flex-direction:column;">
+      <div class="apc-card" style="background:#FEF2F2;border:1.5px solid #E62B34;color:#7F1D1D;padding:14px 16px;font-size:13px;">
+        <strong>Life Safety First:</strong> Relocate to safety if threatened and contact Nigeria Emergency <strong>112</strong> or on-site security. Sending an SOS below sounds a loud priority alarm in the Control Room immediately.
+      </div>
+
+      <div id="sos-confirmation" style="display:none;" class="apc-card"></div>
+
+      <div class="apc-card" style="border-top:5px solid #E62B34;">
+        <h2 style="margin:0 0 4px;color:#E62B34;font-size:21px;">Trigger Emergency SOS Alert</h2>
+        <p style="margin:0 0 10px;font-size:13px;color:#526071;">Select what is happening and tap Send to ring the Control Room priority alarm.</p>
+
+        <div id="sos-types-grid" class="sos-grid"></div>
+
+        <label style="display:block;font-size:12.5px;font-weight:700;color:#267D3E;margin-bottom:6px;">Quick Incident Details (Optional)</label>
+        <textarea id="sos-desc" rows="3" class="apc-textarea" placeholder="e.g., Thugs trying to disrupt ballot box area; staying safe at distance."></textarea>
+
+        <div style="display:flex;align-items:center;gap:10px;margin:12px 0 16px;flex-wrap:wrap;">
+          <button type="button" id="sos-gps-btn" class="apc-btn apc-btn-blue" style="padding:8px 14px;font-size:12.5px;">Attach GPS Coordinates (With Consent)</button>
+          <span id="sos-gps-status" style="font-size:12px;color:#526071;">GPS optional.</span>
+        </div>
+
+        <button type="button" id="sos-send-btn" class="apc-btn apc-btn-red" style="width:100%;padding:16px;font-size:16px;">
+          SEND EMERGENCY SOS TO CONTROL ROOM
+        </button>
+      </div>
+
+      <div class="apc-card">
+        <h3 style="margin:0 0 12px;font-size:16px;color:#267D3E;">My Recent SOS Alerts</h3>
+        <div id="agent-sos-history" style="font-size:13px;color:#526071;">Loading...</div>
+      </div>
+
+      <div id="portal-forum-mount"></div>
+    </section>
+  </main>
+
+  <script src="/js/forum-widget.js"></script>
+  <script>
+    (function () {
+      const EMERGENCY_TYPES = {
+        thugs_intimidation: 'Thugs / Armed Intimidation',
+        ballot_box_snatching: 'Ballot Box Snatching / Stealing',
+        election_violence: 'Election Violence / Physical Assault',
+        polling_unit_disruption: 'Polling Unit Disruption / Destruction',
+        agent_safety_threat: 'Polling Agent Immediate Safety Threat',
+        other_emergency: 'Other Critical Election Emergency',
+      };
+
+      let selectedType = 'thugs_intimidation';
+      let gpsConsent = false;
+      let gpsLat = null;
+      let gpsLng = null;
+
+      const loginSec = document.getElementById('agent-login-section');
+      const portalSec = document.getElementById('agent-portal-section');
+      const sectorLabel = document.getElementById('agent-sector-label');
+      const logoutBtn = document.getElementById('agent-logout-btn');
+      const typesGrid = document.getElementById('sos-types-grid');
+
+      typesGrid.innerHTML = Object.entries(EMERGENCY_TYPES).map(([k, label]) => `
+        <button type="button" data-type="${k}" class="sos-type-btn ${k === selectedType ? 'selected' : ''}">${label}</button>
+      `).join('');
+
+      typesGrid.querySelectorAll('.sos-type-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          typesGrid.querySelectorAll('.sos-type-btn').forEach((b) => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          selectedType = btn.getAttribute('data-type');
+        });
+      });
+
+      document.getElementById('sos-gps-btn').addEventListener('click', () => {
+        const st = document.getElementById('sos-gps-status');
+        if (!navigator.geolocation) { st.textContent = 'Geolocation not supported.'; return; }
+        st.textContent = 'Reading GPS...';
+        navigator.geolocation.getCurrentPosition((pos) => {
+          gpsConsent = true;
+          gpsLat = pos.coords.latitude;
+          gpsLng = pos.coords.longitude;
+          st.textContent = `GPS attached (${gpsLat.toFixed(4)}, ${gpsLng.toFixed(4)})`;
+        }, () => { st.textContent = 'GPS declined; assigned PU will be used.'; });
+      });
+
+      async function loadHistory() {
+        const res = await fetch('/api/v1/emergency-alerts?mine=1');
+        if (!res.ok) return;
+        const list = (await res.json()).data || [];
+        const box = document.getElementById('agent-sos-history');
+        if (list.length === 0) {
+          box.textContent = 'No emergency SOS alerts sent from this account yet.';
+          return;
+        }
+        box.innerHTML = list.map((a) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #E2E8F0;gap:10px;flex-wrap:wrap;">
+            <div>
+              <strong>${a.reference_code}</strong> &bull; ${a.type_label}
+              <div style="font-size:11.5px;color:#526071;">${a.lga_name} / ${a.ward_name || ''} &bull; ${a.triggered_at}</div>
+            </div>
+            <span class="apc-pill ${a.status === 'active' ? 'apc-pill-red' : 'apc-pill-green'}">
+              ${a.status === 'active' ? 'ACTIVE — ALARM SOUNDING' : 'ACKNOWLEDGED'}
+            </span>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('sos-send-btn').addEventListener('click', async () => {
+        const res = await fetch('/api/v1/emergency-alerts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            emergency_type: selectedType,
+            description: document.getElementById('sos-desc').value,
+            location_consent_granted: gpsConsent,
+            latitude: gpsLat,
+            longitude: gpsLng,
+          }),
+        });
+        const conf = document.getElementById('sos-confirmation');
+        if (res.ok) {
+          const d = (await res.json()).data;
+          conf.style.display = 'block';
+          conf.style.borderLeft = '6px solid #3BA656';
+          conf.style.background = '#ECF9F0';
+          conf.innerHTML = `<strong style="color:#267D3E;">EMERGENCY SOS SENT!</strong> Reference: <strong>${d.incident.reference_code}</strong> &bull; Priority Control Room alarm triggered.`;
+          document.getElementById('sos-desc').value = '';
+          loadHistory();
+        } else {
+          const err = await res.json().catch(() => ({}));
+          conf.style.display = 'block';
+          conf.style.background = '#FEF2F2';
+          conf.textContent = err.message || 'Failed to send SOS.';
+        }
+      });
+
+      async function checkSession() {
+        const res = await fetch('/api/v1/auth/me', { headers: { Accept: 'application/json' } });
+        if (!res.ok) {
+          loginSec.style.display = 'block';
+          portalSec.style.display = 'none';
+          logoutBtn.style.display = 'none';
+          return;
+        }
+        const u = (await res.json()).data;
+        const p = u.observer_profile;
+        sectorLabel.textContent = p ? `${u.name} (${p.observer_code}) • ${p.lga_name} / ${p.ward_name}` : `${u.name} • ${u.role}`;
+        loginSec.style.display = 'none';
+        portalSec.style.display = 'flex';
+        logoutBtn.style.display = 'inline-flex';
+        loadHistory();
+        window.EmoraForumWidget.mount('portal-forum-mount', { height: '420px' });
+      }
+
+      document.getElementById('agent-login-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errBox = document.getElementById('agent-login-err');
+        errBox.style.display = 'none';
+        const res = await fetch('/api/v1/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            email: document.getElementById('agent-email').value,
+            password: document.getElementById('agent-password').value,
+            device_name: 'web-emergency-portal',
+          }),
+        });
+        if (!res.ok) {
+          const d = await res.json().catch(() => ({}));
+          errBox.textContent = d.message || 'Sign-in failed.';
+          errBox.style.display = 'block';
+          return;
+        }
+        checkSession();
+      });
+
+      logoutBtn.addEventListener('click', async () => {
+        await fetch('/api/v1/auth/logout', { method: 'POST' });
+        location.reload();
+      });
+
+      checkSession();
+    })();
+  </script>
+</body>
+</html>

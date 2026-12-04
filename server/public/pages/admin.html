@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>E-Mora — APC Admin Control Room</title>
+  <link rel="stylesheet" href="/css/emora-apc.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <style>
+    .cr-shell { display: grid; grid-template-columns: 250px 1fr; min-height: calc(100vh - 90px); }
+    @media (max-width: 920px) { .cr-shell { grid-template-columns: 1fr; } }
+    .cr-sidebar { background: #FFFFFF; border-right: 1px solid #E2E8F0; padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; }
+    .cr-nav-btn {
+      display: flex; align-items: center; justify-content: space-between;
+      border: 0; background: transparent; color: #334155; font-size: 13.5px; font-weight: 700;
+      padding: 10px 12px; border-radius: 10px; cursor: pointer; text-align: left;
+    }
+    .cr-nav-btn:hover { background: #F5F8FB; color: #3BA656; }
+    .cr-nav-btn.active { background: #ECF9F0; color: #267D3E; border-left: 4px solid #3BA656; }
+    .cr-main { padding: 20px 24px 70px; min-width: 0; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .kpi-card { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 14px; padding: 14px 16px; }
+    .kpi-val { font-size: 26px; font-weight: 800; color: #111827; margin-top: 4px; }
+    .cr-tab { display: none; }
+    .cr-tab.active { display: block; }
+  </style>
+</head>
+<body>
+  <div class="apc-tricolor-strip"></div>
+  <div class="emora-disclaimer">
+    E-Mora — Internal Party Observation System &bull; Non-Official Data (Not Affiliated with INEC)
+  </div>
+
+  <!-- Global Flashing Emergency SOS Alarm Banner -->
+  <div id="emora-emergency-alarm-overlay" style="display:none;" role="alert" aria-live="assertive">
+    <div style="max-width:1280px;margin:0 auto;">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;">
+        <div style="font-size:16px;font-weight:900;">
+          EMERGENCY SOS ALARM ACTIVE (<span id="emora-alarm-count">0</span>)
+          <span class="apc-pill" style="background:#5DC4E7;color:#0B1B26;margin-left:8px;">NON-OFFICIAL FIELD SOS</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="emora-overlay-mute-btn" class="apc-btn apc-btn-outline" style="padding:5px 10px;font-size:12px;">Mute Beep</button>
+        </div>
+      </div>
+      <div id="emora-alarm-list" style="display:grid;gap:8px;max-height:220px;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <header class="apc-topbar">
+    <div class="apc-brand">
+      <img src="/assets/apc-logo.png" alt="APC Logo" />
+      <div>
+        <div class="apc-brand-title">E-Mora APC Control Room</div>
+        <div id="admin-role-sub" class="apc-brand-sub">Sign in with Control Room credentials</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <a href="/" class="apc-btn apc-btn-outline">Landing Page</a>
+      <button id="admin-logout-btn" type="button" class="apc-btn apc-btn-outline" style="display:none;">Sign Out</button>
+    </div>
+  </header>
+
+  <!-- Admin Login Gate -->
+  <section id="admin-login-section" class="apc-card" style="max-width:440px;margin:40px auto;border-top:5px solid #3BA656;">
+    <span class="apc-pill apc-pill-green" style="margin-bottom:10px;">CONTROL ROOM COMMAND LOGIN</span>
+    <h2 style="margin:0 0 6px;font-size:22px;">Authorised Staff Sign-In</h2>
+    <p style="margin:0 0 16px;font-size:13px;color:#526071;">Default Demo Admin: <code>superadmin@emora.local</code> / <code>Emora@2026!Secure</code></p>
+    <div id="admin-login-err" style="display:none;background:#FEF2F2;color:#C51D25;padding:10px;border-radius:8px;font-size:13px;margin-bottom:12px;"></div>
+    <form id="admin-login-form" style="display:grid;gap:12px;">
+      <input id="admin-email" type="email" class="apc-input" value="superadmin@emora.local" required />
+      <input id="admin-password" type="password" class="apc-input" value="Emora@2026!Secure" required />
+      <button type="submit" class="apc-btn apc-btn-green" style="padding:12px;">Open Control Room Dashboard</button>
+    </form>
+  </section>
+
+  <!-- Control Room Workspace -->
+  <div id="admin-workspace" class="cr-shell" style="display:none;">
+    <aside class="cr-sidebar">
+      <button class="cr-nav-btn active" data-tab="dashboard">Executive Dashboard</button>
+      <button class="cr-nav-btn" data-tab="gis">GIS Blinking Dots Map</button>
+      <button class="cr-nav-btn" data-tab="sos">Emergency SOS Alerts <span id="nav-sos-badge" class="apc-pill apc-pill-red" style="display:none;">0</span></button>
+      <button class="cr-nav-btn" data-tab="forum">Agents Group Forum</button>
+      <button class="cr-nav-btn" data-tab="incidents">Incidents</button>
+      <button class="cr-nav-btn" data-tab="observations">Observations</button>
+      <button class="cr-nav-btn" data-tab="evidence">Evidence Vault</button>
+      <button class="cr-nav-btn" data-tab="results">Result Review (Non-Official)</button>
+      <button class="cr-nav-btn" data-tab="geography">Observers &amp; Geography</button>
+      <button class="cr-nav-btn" data-tab="audit">Audit Ledger</button>
+    </aside>
+
+    <main class="cr-main">
+      <!-- Dashboard -->
+      <section id="tab-dashboard" class="cr-tab active">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+          <h2 id="dash-heading" style="margin:0;font-size:22px;">Executive Situation Room</h2>
+          <div style="display:flex;gap:8px;">
+            <a href="/api/v1/reports/export?format=csv" class="apc-btn apc-btn-blue" style="font-size:12.5px;">Export CSV Report</a>
+            <button id="refresh-dash-btn" class="apc-btn apc-btn-outline" style="font-size:12.5px;">Refresh KPIs</button>
+          </div>
+        </div>
+        <div id="dash-kpis" class="kpi-grid"></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;">
+          <div class="apc-card"><h3 style="margin:0 0 10px;font-size:15px;">Top LGAs by Incident Activity</h3><div id="dash-lga-bars"></div></div>
+          <div class="apc-card"><h3 style="margin:0 0 10px;font-size:15px;">Recent Operational Activity</h3><div id="dash-recent"></div></div>
+        </div>
+      </section>
+
+      <!-- GIS Operational Map -->
+      <section id="tab-gis" class="cr-tab">
+        <div class="apc-card" style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <span id="gis-precision-badge" class="apc-pill apc-pill-green">Coordinate Tier: LOADING</span>
+              <span id="gis-coverage-pill" class="apc-pill apc-pill-blue">27 LGAs &bull; 287 Wards &bull; 4,509 Polling Units</span>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <select id="gis-lga-filter" class="apc-select" style="width:auto;"></select>
+              <select id="gis-ward-filter" class="apc-select" style="width:auto;"><option value="">All Wards</option></select>
+              <select id="gis-severity-filter" class="apc-select" style="width:auto;">
+                <option value="">All Severities</option><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+              </select>
+              <button type="button" id="gis-refresh-btn" class="apc-btn apc-btn-green">Apply</button>
+            </div>
+          </div>
+          <div style="margin-top:10px;display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;font-weight:700;">
+            <label><input type="checkbox" id="toggle-blink" checked /> Blinking Dots</label>
+            <label><input type="checkbox" id="toggle-pus" checked /> Polling Units (4,509)</label>
+            <label><input type="checkbox" id="toggle-wards" checked /> Wards (287)</label>
+            <label><input type="checkbox" id="toggle-incidents" checked /> Incidents &amp; SOS</label>
+          </div>
+        </div>
+        <div class="apc-card" style="padding:0;overflow:hidden;"><div id="emora-gis-map" style="height:560px;width:100%;"></div></div>
+      </section>
+
+      <!-- Emergency SOS Alerts -->
+      <section id="tab-sos" class="cr-tab">
+        <div class="apc-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h2 style="margin:0;font-size:20px;color:#E62B34;">Emergency SOS Alerts Queue</h2>
+            <button id="sos-reload-btn" class="apc-btn apc-btn-outline">Refresh Alerts</button>
+          </div>
+          <div id="sos-table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- Embedded Polling Agents Group Forum -->
+      <section id="tab-forum" class="cr-tab">
+        <div id="admin-forum-mount"></div>
+      </section>
+
+      <!-- Incidents -->
+      <section id="tab-incidents" class="cr-tab">
+        <div class="apc-card">
+          <h2 style="margin:0 0 12px;font-size:20px;">Geo-Scoped Incidents Queue</h2>
+          <div id="incidents-table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- Observations -->
+      <section id="tab-observations" class="cr-tab">
+        <div class="apc-card">
+          <h2 style="margin:0 0 12px;font-size:20px;">Field Observations</h2>
+          <div id="observations-table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- Evidence Vault -->
+      <section id="tab-evidence" class="cr-tab">
+        <div class="apc-card">
+          <h2 style="margin:0 0 12px;font-size:20px;">Evidence Chain-of-Custody Vault</h2>
+          <div id="evidence-table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- Results Review -->
+      <section id="tab-results" class="cr-tab">
+        <div class="apc-card">
+          <h2 style="margin:0 0 12px;font-size:20px;">Result Document Observations (Internal Non-Official)</h2>
+          <div id="results-table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- Observers & Geography -->
+      <section id="tab-geography" class="cr-tab">
+        <div class="apc-card" style="margin-bottom:16px;">
+          <h2 style="margin:0 0 10px;font-size:20px;">Jigawa LGAs &amp; Polling Units CSV Import</h2>
+          <textarea id="csv-import-box" rows="3" class="apc-textarea" placeholder="state_code,state_name,lga_code,lga_name,ward_code,ward_name,pu_code,pu_name,latitude,longitude,data_source"></textarea>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <button id="csv-dryrun-btn" class="apc-btn apc-btn-blue">Validate (Dry Run)</button>
+            <button id="csv-commit-btn" class="apc-btn apc-btn-green">Commit Import</button>
+          </div>
+          <div id="csv-import-status" style="margin-top:8px;font-size:13px;"></div>
+        </div>
+        <div class="apc-card"><h3 style="margin:0 0 10px;">Authorised Observers</h3><div id="observers-table-wrap"></div></div>
+      </section>
+
+      <!-- Audit Ledger -->
+      <section id="tab-audit" class="cr-tab">
+        <div class="apc-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+            <h2 style="margin:0;font-size:20px;">Immutable SHA-256 Audit Ledger</h2>
+            <button id="verify-audit-btn" class="apc-btn apc-btn-green">Verify SHA-256 Chain</button>
+          </div>
+          <div id="audit-verify-status" style="margin-bottom:10px;font-size:13px;font-weight:700;"></div>
+          <div id="audit-table-wrap"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Alarm Dock -->
+  <div id="emora-alarm-dock" style="display:none;">
+    <span id="emora-alarm-status-label" style="color:#6EE7B7;">SOS Alarm Armed</span>
+    <button type="button" id="emora-dock-unlock-btn" class="apc-btn apc-btn-green" style="padding:4px 10px;font-size:11px;border-radius:999px;">Enable / Test Beep</button>
+    <button type="button" id="emora-dock-mute-btn" class="apc-btn apc-btn-outline" style="padding:4px 10px;font-size:11px;border-radius:999px;">Mute</button>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script src="/js/alarm-monitor.js"></script>
+  <script src="/js/gis-map.js"></script>
+  <script src="/js/forum-widget.js"></script>
+  <script src="/js/control-room.js"></script>
+</body>
+</html>
