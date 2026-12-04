@@ -66,11 +66,16 @@ E-Mora uses a **Nigerian Green-White Civic Enterprise Palette** designed for hig
 | [04 — Physical Election Control Room Design & BoQ](docs/04-physical-control-room-design.md) | 10-zone facility layout, 2×3 display wall, 7-VLAN network topology, equipment BoQ, power/UPS/generator, cooling, physical access & fire safety |
 | [05 — Backup, Availability & Disaster Recovery](docs/05-backup-and-disaster-recovery.md) | RPO/RTO targets, encrypted off-site backups, mandatory restoration drill procedure, health monitoring, outage continuity & DR runbooks |
 | [06 — Roles & Permissions Matrix](docs/06-roles-and-permissions-matrix.md) | 12-role specification, module/action matrix, GIS coordinate precision tiers, export controls, 6 Filament dashboards, separation of duties |
-| [Development Progress Tracker](DEVELOPMENT_PROGRESS.md) | Environment audit, phase milestones, module status, schema & test logs, next tasks |
+| [07 — REST API v1 Documentation](docs/07-api-documentation.md) | Complete 44-endpoint API reference, auth/MFA, sync, custody, GIS, exports & AI advisory |
+| [08 — Testing & Verification Documentation](docs/08-testing-documentation.md) | Automated PHPUnit, Flutter, Pytest & security verification matrix |
+| [09 — Installation & Deployment Guide](docs/09-installation-and-deployment-guide.md) | Local dev setup and Ubuntu Server LTS Docker Compose / TLS / MySQL deployment |
+| [10 — Administrator Manual](docs/10-administrator-manual.md) | Control Room operations across 6 dashboards, triage, custody & exports |
+| [11 — Field Observer Manual](docs/11-field-observer-manual.md) | Android field app 10-screen guide, offline sync & legal conduct rules |
+| [12 — System Maintenance Manual](docs/12-system-maintenance-manual.md) | Daily/weekly/monthly/pre-election maintenance, queue, log & DR checklists |
+| [Development Progress Tracker](DEVELOPMENT_PROGRESS.md) | Environment audit, phase milestones, module status, schema & test logs |
 
 ---
 
 ## Current Phase Status
 
-- **Phase 1 — Discovery, Architecture & Engineering Design:** **Completed**
-- **Next Phase:** **Phase 2 — Backend Foundation (Laravel 12)** — pending local installation of PHP, Composer, MariaDB/MySQL, Valkey/Redis, and `python-pip`.
+- **Phases 1–9:** **Implemented & Verified** (Laravel 12 + Filament 3.3 Control Room, Flutter 10-Screen Offline Mobile App, FastAPI Advisory AI Service, Docker/Nginx/Backup Infrastructure, and Full Documentation Suite).

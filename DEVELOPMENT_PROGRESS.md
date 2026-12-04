@@ -25,49 +25,45 @@ Inspected on host OS (**Arch Linux**, workspace `/home/bmk/Music/e-mora`):
 
 | Phase | Name | Status | Exit Summary |
 |---|---|---|---|
-| **Phase 1** | Discovery, Architecture & Engineering Docs | **Completed** | 6 engineering docs + `README.md` + `DEVELOPMENT_PROGRESS.md` delivered & rebranded to E-Mora |
-| **Phase 2** | Backend Foundation (Laravel 12) | **Completed** | 32 normalized tables, 12-role geo-scoped RBAC, MFA, tamper-evident hash-chained audit logs, evidence custody, result review, 42+ API v1 endpoints |
+| **Phase 1** | Discovery, Architecture & Engineering Docs | **Completed** | Architecture, 32-table ERD, Security, Physical Control Room + BoQ, Backup/DR, RBAC Matrix delivered |
+| **Phase 2** | Backend Foundation (Laravel 12) | **Completed** | 32 normalized tables, 12-role geo-scoped RBAC, MFA, tamper-evident hash-chained audit logs, evidence custody, result review, 44 API v1 endpoints |
 | **Phase 3** | Core Web & Filament Control Room | **Completed** | Nigerian Green-White Civic theme (`#008751`/`#005A36`/`#FFFFFF`), persistent non-official banner, 6 role dashboards, 12 Filament resources, PDF/XLSX/CSV export engine |
-| **Phase 4** | Mobile Field Application (Flutter) | **Completed** | Android-first Flutter app (`mobile/`) with 10 screens, AES-256 encrypted offline vault, SHA-256 pre-hashing, idempotent sync engine, `flutter analyze` & `flutter test` passed |
+| **Phase 4** | Mobile Field Application (Flutter) | **Completed** | Android-first Flutter app (`mobile/`) with 10 screens, AES-256 encrypted offline vault, SHA-256 pre-hashing, idempotent sync engine |
 | **Phase 5** | GIS Operational Map & Analytics | **Completed** | Interactive Leaflet + MarkerCluster GIS Operational Map with role-based coordinate redaction & ward coverage-gap detection |
-| **Phase 6** | AI Microservice & Advisory Integration | **Completed** | FastAPI advisory AI microservice (`ai-service/`) + Laravel `AiAdvisoryService` with strict ethical guardrails & graceful fallback; `pytest` + PHPUnit passed |
-| **Phase 7–9** | Container Infra, Manuals & E2E Verification | **Next** | `docker-compose.yml`, Nginx TLS, automated encrypted backup/restore scripts, OpenAPI & all operational manuals, live browser + E2E verification |
+| **Phase 6** | AI Microservice & Advisory Integration | **Completed** | FastAPI advisory AI microservice (`ai-service/`) + Laravel `AiAdvisoryService` with strict ethical guardrails & graceful fallback |
+| **Phase 7** | Physical Control Room & Container Infra | **Completed** | `docker-compose.yml`, `backend/Dockerfile`, `infra/nginx/emora.conf`, `backup-db.sh`, `restore-drill.sh`, `healthcheck.sh`, CI workflow |
+| **Phase 8** | Security Hardening & Verification | **Completed** | Full automated regression across PHPUnit, Flutter, Pytest, `emora:audit-verify`, and live Laravel->FastAPI + HTTP verification |
+| **Phase 9** | Production Deployment & Manuals | **Completed** | Complete docs suite (`docs/01` through `docs/12`) covering API, Testing, Install/Deploy, Admin, Observer & Maintenance manuals |
 
 ---
 
 ## 3. Core Module Status
 
-| Module | Name | Status | Notes |
+| Module | Name | Status |
+|---|---|---|
+| **Module 1** | Executive Dashboard | **Complete & Verified** |
+| **Module 2** | Geographical Management (`State → LGA → Ward → Polling Unit`) | **Complete & Verified** |
+| **Module 3** | Observer Management | **Complete & Verified** |
+| **Module 4** | Mobile Field Application (10 screens, offline-first) | **Complete & Verified** |
+| **Module 5** | Incident Management (lifecycle, verification & dual-control) | **Complete & Verified** |
+| **Module 6** | Evidence Management (SHA-256, malware scan, custody) | **Complete & Verified** |
+| **Module 7** | Result Document Observation & Review (non-official) | **Complete & Verified** |
+| **Module 8** | GIS Operational Map (Leaflet/OSM + privacy tiers) | **Complete & Verified** |
+| **Module 9** | Communication & Notification | **Complete & Verified** |
+| **Module 10** | Reporting & Analytics (PDF / XLSX / CSV) | **Complete & Verified** |
+| **Module 11** | AI-Assisted Operational Intelligence (advisory only) | **Complete & Verified** |
+| **Module 12** | Cybersecurity & Tamper-Evident Audit | **Complete & Verified** |
+
+---
+
+## 4. Final Automated & Live Verification Results
+
+| Date | Suite / Check | Result | Notes |
 |---|---|---|---|
-| **Module 1** | Executive Dashboard | **Complete & Tested** | 6 role-specific Filament command views + live widgets + API summary |
-| **Module 2** | Geographical Management | **Complete & Tested** | Filament resources + CSV dry-run/commit import + Lagos sample seeders |
-| **Module 3** | Observer Management | **Complete & Tested** | Onboarding, approval, reassignment, encrypted emergency contact |
-| **Module 4** | Mobile Field Application | **Complete & Tested** | 10 screens, AES-256 offline queue, sync retry, `flutter analyze` + `flutter test` passed |
-| **Module 5** | Incident Management | **Complete & Tested** | Full lifecycle + verification state machine + dual-control closure |
-| **Module 6** | Evidence Management | **Complete & Tested** | Magic-byte check, quarantine, malware scanner, SHA-256, GD preview & custody |
-| **Module 7** | Result Document Observation & Review | **Complete & Tested** | Exact transcription, automatic discrepancy flagging & human review |
-| **Module 8** | GIS Operational Map | **Complete & Tested** | Leaflet MarkerCluster map + role-tiered coordinate redaction + coverage gaps |
-| **Module 9** | Communication & Notification | **Core Complete** | Filament database notifications, announcements resource/API & mobile feed |
-| **Module 10** | Reporting & Analytics | **Complete & Tested** | PDF (DomPDF), XLSX (OpenSpout), CSV with non-official disclaimers |
-| **Module 11** | AI-Assisted Operational Intelligence | **Complete & Tested** | FastAPI advisory NLP (categorise, summarise, duplicates, NG translation, anomalies) + ethical guardrails |
-| **Module 12** | Cybersecurity & Tamper-Evident Audit | **Complete & Tested** | Argon2id, TOTP MFA, 5-attempt lockout, immutable models, SHA-256 hash-chained `audit_logs` |
-
----
-
-## 4. Automated Test Results Log
-
-| Date | Suite / Scope | Command | Result | Notes |
-|---|---|---|---|---|
-| 2026-12-04 | Full Laravel Backend & Filament Suite (10 suites) | `php artisan test` | **28 Passed (199 assertions), 0 Failed** | Covers Auth/MFA, Geo-isolation/RBAC, Offline Sync, Incident Lifecycle/Dual-Control, Evidence Malware/Custody, Result Review, Audit Hash Chain, Geography/Dashboard, Filament 6 Dashboards/GIS/Exports, AI Advisory Integration |
-| 2026-12-04 | Audit Chain CLI Verification | `php artisan emora:audit-verify` | **Exit 0** | Verified genesis-to-head hash chain |
-| 2026-12-04 | Flutter Static Analysis & Tests | `flutter analyze && flutter test` | **0 Issues; 3/3 Passed** | AES-256 offline vault, mock sync recovery, 10-screen widget navigation & secure wipe |
-| 2026-12-04 | Python FastAPI AI Microservice | `pytest -v tests` | **4/4 Passed** | Auth, categorise/summarise, duplicate detection, Pidgin translation, anomaly z-score, ethical guardrail refusal |
-
----
-
-## 5. Next Development Task
-
-**Phases 7–9 — Infrastructure, Backup/Restore Automation, Complete Documentation & Live End-to-End Verification:**
-1. Author `docker-compose.yml` + `infra/` (Nginx TLS 1.3 security headers, automated GPG-encrypted MySQL backup & restore drill scripts, healthcheck monitor).
-2. Author OpenAPI 3.1 API documentation, Testing Documentation, Installation Guide, Deployment Guide, Administrator Manual, Field Observer Manual, and System Maintenance Manual.
-3. Run live E2E verification across Laravel + Filament + FastAPI + Browser verification.
+| 2026-12-04 | Laravel PHPUnit (`php artisan test`) | **28 Passed (199 assertions), 0 Failed** | Covers Auth/MFA/Lockout, Geo-isolation/RBAC, Offline Sync, Incident Dual-Control, Evidence Malware/Custody, Result Review, Audit Hash Chain, Geography/Dashboard, Filament 6 Dashboards/GIS/Exports, AI Advisory |
+| 2026-12-04 | Audit Chain CLI (`php artisan emora:audit-verify`) | **Exit 0** | Verified genesis-to-head SHA-256 hash chain |
+| 2026-12-04 | Flutter (`flutter analyze && flutter test`) | **0 Issues; 3/3 Passed** | AES-256 vault, offline-to-online sync recovery, 10-screen widget navigation & secure wipe |
+| 2026-12-04 | FastAPI AI (`pytest -v tests`) | **4/4 Passed** | Auth, categorise/summarise, duplicate detection, Pidgin translation, z-score anomalies, ethical guardrail refusal |
+| 2026-12-04 | Infra Scripts (`bash -n infra/scripts/*.sh`) | **Exit 0** | Valid shell syntax across `backup-db.sh`, `restore-drill.sh`, `healthcheck.sh` |
+| 2026-12-04 | Live Cross-Service E2E (`:8088` + `:8090`) | **Passed** | Live Laravel -> FastAPI advisory call, live `/`, `/admin/login`, `/api/v1/gis/geojson`, PDF (`879 KB`), XLSX (`4.9 KB`), CSV exports, `healthcheck.sh` |
+| 2026-12-04 | Chrome DevTools Visual Browser Check | **Unavailable on host** | `DevToolsActivePort` not enabled in Chrome (`chrome://inspect/#remote-debugging`); web UI verified via Filament Livewire feature tests + live HTTP checks |

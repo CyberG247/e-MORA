@@ -1,0 +1,136 @@
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./backend/public:/var/www/html/public:ro
+      - ./infra/nginx/emora.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./infra/certs:/etc/nginx/certs:ro
+    depends_on:
+      - app
+      - reverb
+    networks:
+      - emora_edge
+      - emora_internal
+
+  app:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    volumes:
+      - emora_storage:/var/www/html/storage
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - emora_internal
+
+  queue:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: php artisan queue:work redis --sleep=3 --tries=3 --max-time=3600
+    env_file:
+      - ./backend/.env
+    volumes:
+      - emora_storage:/var/www/html/storage
+    depends_on:
+      - app
+      - redis
+      - mysql
+    networks:
+      - emora_internal
+
+  reverb:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
+    env_file:
+      - ./backend/.env
+    depends_on:
+      - app
+      - redis
+    networks:
+      - emora_internal
+
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-emora_prod}
+      MYSQL_USER: ${DB_USERNAME:-emora_app}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-change_me_strong_password}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-change_me_root_password}
+    volumes:
+      - emora_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - emora_internal
+
+  redis:
+    image: valkey/valkey:8.0-alpine
+    restart: unless-stopped
+    command: valkey-server --requirepass ${REDIS_PASSWORD:-change_me_redis_pass}
+    healthcheck:
+      test: ["CMD", "valkey-cli", "-a", "${REDIS_PASSWORD:-change_me_redis_pass}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - emora_internal
+
+  minio:
+    image: minio/minio:RELEASE.2025-02-18T16-25-55Z
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${AWS_ACCESS_KEY_ID:-emora_minio}
+      MINIO_ROOT_PASSWORD: ${AWS_SECRET_ACCESS_KEY:-change_me_minio_secret}
+    volumes:
+      - emora_minio:/data
+    networks:
+      - emora_internal
+
+  clamav:
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    networks:
+      - emora_internal
+
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      EMORA_AI_TOKEN: ${EMORA_AI_TOKEN:-change_me_internal_ai_token}
+    networks:
+      - emora_internal
+
+volumes:
+  emora_mysql:
+  emora_minio:
+  emora_storage:
+
+networks:
+  emora_edge:
+    driver: bridge
+  emora_internal:
+    driver: bridge
+    internal: true
