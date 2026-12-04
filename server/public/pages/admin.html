@@ -125,22 +125,28 @@
               <button type="button" id="gis-refresh-btn" class="apc-btn apc-btn-green">Apply</button>
             </div>
           </div>
-          <div style="margin-top:10px;display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;font-weight:700;">
+          <div style="margin-top:10px;display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;font-weight:700;align-items:center;">
+            <span class="apc-pill apc-pill-green">Jigawa State Only &bull; Isolated Boundary</span>
             <label><input type="checkbox" id="toggle-blink" checked /> Blinking Dots</label>
+            <label><input type="checkbox" id="toggle-lgas" checked /> 27 LGA Borders</label>
+            <label><input type="checkbox" id="toggle-roads" checked /> Jigawa Roads</label>
             <label><input type="checkbox" id="toggle-pus" checked /> Polling Units (4,509)</label>
             <label><input type="checkbox" id="toggle-wards" checked /> Wards (287)</label>
             <label><input type="checkbox" id="toggle-incidents" checked /> Incidents &amp; SOS</label>
           </div>
         </div>
-        <div class="apc-card" style="padding:0;overflow:hidden;"><div id="emora-gis-map" style="height:560px;width:100%;"></div></div>
+        <div class="apc-card" style="padding:0;overflow:hidden;background:#F5F8FB;"><div id="emora-gis-map" style="height:580px;width:100%;background:#F5F8FB;"></div></div>
       </section>
 
       <!-- Emergency SOS Alerts -->
       <section id="tab-sos" class="cr-tab">
         <div class="apc-card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
             <h2 style="margin:0;font-size:20px;color:#E62B34;">Emergency SOS Alerts Queue</h2>
-            <button id="sos-reload-btn" class="apc-btn apc-btn-outline">Refresh Alerts</button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button id="demo-sos-trigger-btn" type="button" class="apc-btn apc-btn-red">Simulate Live SOS Alarm (Demo)</button>
+              <button id="sos-reload-btn" type="button" class="apc-btn apc-btn-outline">Refresh Alerts</button>
+            </div>
           </div>
           <div id="sos-table-wrap"></div>
         </div>

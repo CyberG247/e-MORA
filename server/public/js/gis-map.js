@@ -1,9 +1,12 @@
 window.EmoraGisMap = (function () {
   let map = null;
+  let osmLayer = null;
+  let lgaPolygonLayer = null;
   let puCluster = null;
   let wardCluster = null;
   let incidentCluster = null;
   let allWardsCatalog = [];
+  let jigawaBounds = null;
 
   function esc(v) {
     return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -17,6 +20,33 @@ window.EmoraGisMap = (function () {
       iconAnchor: [size / 2, size / 2],
       html: `<span class="emora-blink-dot ${className}"${style}></span>`,
     });
+  }
+
+  function buildWorldMaskGeoJson(stateFeature) {
+    const worldRing = [
+      [-180, -90],
+      [-180, 90],
+      [180, 90],
+      [180, -90],
+      [-180, -90],
+    ];
+    const holes = [];
+    const geom = stateFeature?.geometry;
+    if (geom?.type === 'Polygon' && Array.isArray(geom.coordinates?.[0])) {
+      holes.push(geom.coordinates[0]);
+    } else if (geom?.type === 'MultiPolygon' && Array.isArray(geom.coordinates)) {
+      geom.coordinates.forEach((poly) => {
+        if (Array.isArray(poly?.[0])) holes.push(poly[0]);
+      });
+    }
+
+    return {
+      type: 'Feature',
+      geometry: {
+        type: 'Polygon',
+        coordinates: [worldRing, ...holes],
+      },
+    };
   }
 
   function populateWardOptions(wards, lgaSelect, wardSelect) {
@@ -40,15 +70,100 @@ window.EmoraGisMap = (function () {
 
     if (map) {
       map.invalidateSize();
+      if (jigawaBounds) map.fitBounds(jigawaBounds, { padding: [14, 14] });
       await loadData();
       return;
     }
 
-    map = L.map(containerId).setView([12.2280, 9.5616], 8);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    map = L.map(containerId, {
+      minZoom: 8,
+      maxZoom: 16,
+      maxBoundsViscosity: 1.0,
+    }).setView([12.2280, 9.5616], 8);
+
+    // Custom panes so mask sits cleanly above tiles (hiding all non-Jigawa states)
+    // and below LGA polygons, Jigawa outer border, and blinking markers.
+    map.createPane('jigawaMaskPane');
+    map.getPane('jigawaMaskPane').style.zIndex = '350';
+    map.getPane('jigawaMaskPane').style.pointerEvents = 'none';
+
+    map.createPane('jigawaLgaPane');
+    map.getPane('jigawaLgaPane').style.zIndex = '360';
+
+    map.createPane('jigawaBorderPane');
+    map.getPane('jigawaBorderPane').style.zIndex = '365';
+    map.getPane('jigawaBorderPane').style.pointerEvents = 'none';
+
+    osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 18,
-      attribution: '&copy; OpenStreetMap contributors | E-Mora APC Control Room GIS',
+      attribution: '&copy; OpenStreetMap | Jigawa State Only (E-Mora APC Control Room)',
     }).addTo(map);
+
+    try {
+      const geoBundleRes = await fetch('/assets/jigawa-map.geojson', { headers: { Accept: 'application/json' } });
+      if (geoBundleRes.ok) {
+        const bundle = await geoBundleRes.json();
+
+        // 1. World mask cutting out strictly Jigawa State
+        if (bundle.state) {
+          const stateLayer = L.geoJSON(bundle.state, {
+            pane: 'jigawaBorderPane',
+            style: { color: '#3BA656', weight: 3.2, fill: false, opacity: 1 },
+          }).addTo(map);
+
+          jigawaBounds = stateLayer.getBounds();
+          map.fitBounds(jigawaBounds, { padding: [14, 14] });
+          map.setMaxBounds(jigawaBounds.pad(0.08));
+
+          L.geoJSON(buildWorldMaskGeoJson(bundle.state), {
+            pane: 'jigawaMaskPane',
+            interactive: false,
+            style: {
+              stroke: false,
+              fillColor: '#F5F8FB',
+              fillOpacity: 1.0,
+            },
+          }).addTo(map);
+        }
+
+        // 2. All 27 Jigawa LGA boundary polygons inside Jigawa
+        if (bundle.lgas) {
+          lgaPolygonLayer = L.geoJSON(bundle.lgas, {
+            pane: 'jigawaLgaPane',
+            style: {
+              color: '#1E9FD0',
+              weight: 1.4,
+              fillColor: '#ECF9F0',
+              fillOpacity: 0.3,
+            },
+            onEachFeature(feature, layer) {
+              const name = feature?.properties?.shapeName || 'LGA';
+              layer.bindTooltip(`LGA: ${name}`, { sticky: true });
+              layer.on('mouseover', () => {
+                layer.setStyle({ fillColor: '#5DC4E7', fillOpacity: 0.32, weight: 2.2 });
+              });
+              layer.on('mouseout', () => {
+                lgaPolygonLayer.resetStyle(layer);
+              });
+              layer.on('click', () => {
+                const lgaSelect = document.getElementById('gis-lga-filter');
+                if (!lgaSelect) return;
+                const target = Array.from(lgaSelect.options).find(
+                  (o) => o.textContent.trim().toLowerCase() === name.trim().toLowerCase()
+                );
+                if (target) {
+                  lgaSelect.value = target.value;
+                  lgaSelect.dispatchEvent(new Event('change'));
+                  loadData();
+                }
+              });
+            },
+          }).addTo(map);
+        }
+      }
+    } catch (_) {
+      // Fallback gracefully if GeoJSON asset fails to fetch
+    }
 
     puCluster = L.markerClusterGroup({ chunkedLoading: true, chunkInterval: 100, chunkDelay: 25, maxClusterRadius: 48, showCoverageOnHover: false });
     wardCluster = L.markerClusterGroup({ chunkedLoading: true, maxClusterRadius: 42, showCoverageOnHover: false });
@@ -60,21 +175,30 @@ window.EmoraGisMap = (function () {
 
     const lgaSelect = document.getElementById('gis-lga-filter');
     const wardSelect = document.getElementById('gis-ward-filter');
-    const sevSelect = document.getElementById('gis-severity-filter');
     const toggleBlink = document.getElementById('toggle-blink');
+    const toggleRoads = document.getElementById('toggle-roads');
+    const toggleLgas = document.getElementById('toggle-lgas');
     const togglePus = document.getElementById('toggle-pus');
     const toggleWards = document.getElementById('toggle-wards');
     const toggleIncidents = document.getElementById('toggle-incidents');
 
     function syncVisibility() {
-      togglePus.checked ? map.addLayer(puCluster) : map.removeLayer(puCluster);
-      toggleWards.checked ? map.addLayer(wardCluster) : map.removeLayer(wardCluster);
-      toggleIncidents.checked ? map.addLayer(incidentCluster) : map.removeLayer(incidentCluster);
-      container.parentElement.classList.toggle('emora-blink-paused', !toggleBlink.checked);
+      if (osmLayer && toggleRoads) {
+        toggleRoads.checked ? map.addLayer(osmLayer) : map.removeLayer(osmLayer);
+      }
+      if (lgaPolygonLayer && toggleLgas) {
+        toggleLgas.checked ? map.addLayer(lgaPolygonLayer) : map.removeLayer(lgaPolygonLayer);
+      }
+      togglePus?.checked ? map.addLayer(puCluster) : map.removeLayer(puCluster);
+      toggleWards?.checked ? map.addLayer(wardCluster) : map.removeLayer(wardCluster);
+      toggleIncidents?.checked ? map.addLayer(incidentCluster) : map.removeLayer(incidentCluster);
+      container.parentElement.classList.toggle('emora-blink-paused', !toggleBlink?.checked);
     }
 
     lgaSelect?.addEventListener('change', () => populateWardOptions(allWardsCatalog, lgaSelect, wardSelect));
     toggleBlink?.addEventListener('change', syncVisibility);
+    toggleRoads?.addEventListener('change', syncVisibility);
+    toggleLgas?.addEventListener('change', syncVisibility);
     togglePus?.addEventListener('change', syncVisibility);
     toggleWards?.addEventListener('change', syncVisibility);
     toggleIncidents?.addEventListener('change', syncVisibility);
@@ -113,7 +237,7 @@ window.EmoraGisMap = (function () {
       if (pillEl) pillEl.textContent = `${summary.lgas.toLocaleString()} LGAs • ${summary.wards.toLocaleString()} Wards • ${summary.polling_units.toLocaleString()} Polling Units`;
 
       if (initialLoad && lgaSelect && Array.isArray(gData.lgas)) {
-        lgaSelect.innerHTML = `<option value="">All Scoped LGAs (${gData.lgas.length})</option>` +
+        lgaSelect.innerHTML = `<option value="">All Jigawa LGAs (${gData.lgas.length})</option>` +
           gData.lgas.map((l) => `<option value="${l.id}">${esc(l.name)}</option>`).join('');
       }
       if (!lga && !ward && Array.isArray(gData.wards) && gData.wards.length > 0) {
@@ -147,6 +271,8 @@ window.EmoraGisMap = (function () {
         puMarkers.forEach((m) => bounds.extend(m.getLatLng()));
         wardMarkers.forEach((m) => bounds.extend(m.getLatLng()));
         if (bounds.isValid()) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 13 });
+      } else if (jigawaBounds && !lga && !ward) {
+        map.fitBounds(jigawaBounds, { padding: [14, 14] });
       }
     }
 

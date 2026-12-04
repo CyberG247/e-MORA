@@ -173,6 +173,23 @@
 
   document.getElementById('refresh-dash-btn')?.addEventListener('click', loadDashboard);
   document.getElementById('sos-reload-btn')?.addEventListener('click', loadSosTable);
+  document.getElementById('demo-sos-trigger-btn')?.addEventListener('click', async () => {
+    const res = await fetch('/api/v1/emergency-alerts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        emergency_type: 'ballot_box_snatching',
+        description: 'Demo Presentation SOS: Unauthorised persons attempting to disrupt polling unit gate in Dutse.',
+        location_consent_granted: true,
+        latitude: 11.7562,
+        longitude: 9.3389,
+      }),
+    });
+    if (res.ok) {
+      await loadSosTable();
+      await window.EmoraAlarmMonitor.pollActiveAlerts();
+    }
+  });
   document.getElementById('verify-audit-btn')?.addEventListener('click', async () => {
     const res = await fetch('/api/v1/audit-logs/verify-chain', { method: 'POST' });
     const d = (await res.json()).data;

@@ -65,6 +65,18 @@ test('E-Mora Node.js full enterprise platform verification', async (t) => {
     assert.match(css, /#3BA656/);
     assert.match(css, /#5DC4E7/);
     assert.match(css, /#E62B34/);
+
+    const jgRes = await fetch(`${srv.baseUrl}/assets/jigawa-map.geojson`);
+    assert.equal(jgRes.status, 200);
+    const jgGeo = await jgRes.json();
+    assert.equal(jgGeo.state.properties.shapeName, 'Jigawa');
+    assert.equal(jgGeo.lgas.features.length, 27);
+
+    // Seeded presentation dummy data populated cleanly across modules
+    assert.ok(srv.db.prepare('SELECT COUNT(*) as c FROM observer_profiles').get().c >= 12);
+    assert.ok(srv.db.prepare('SELECT COUNT(*) as c FROM observations').get().c >= 16);
+    assert.ok(srv.db.prepare('SELECT COUNT(*) as c FROM incidents').get().c >= 12);
+    assert.ok(srv.db.prepare('SELECT COUNT(*) as c FROM chat_messages').get().c >= 8);
   });
 
   await t.test('2. Auth security: scrypt verification, lockout after 5 failures, field observer blocked from admin', async () => {
