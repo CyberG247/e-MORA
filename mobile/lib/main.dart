@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'screens/agents_forum_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/emergency_guidance_screen.dart';
 import 'screens/emergency_sos_screen.dart';
@@ -69,6 +70,7 @@ class _FieldShellState extends State<_FieldShell> {
     'upload_evidence': 'Upload Evidence',
     'my_reports': 'My Reports',
     'notifications': 'Notifications',
+    'agents_forum': 'Agents Group Forum',
     'emergency_guidance': 'Emergency Guidance',
     'profile_settings': 'Profile & Settings',
   };
@@ -181,6 +183,7 @@ class _FieldShellState extends State<_FieldShell> {
       'upload_evidence' => UploadEvidenceScreen(controller: widget.controller),
       'my_reports' => MyReportsScreen(controller: widget.controller),
       'notifications' => NotificationsScreen(controller: widget.controller),
+      'agents_forum' => AgentsForumScreen(controller: widget.controller),
       'emergency_guidance' => const EmergencyGuidanceScreen(),
       'profile_settings' =>
         ProfileSettingsScreen(controller: widget.controller),

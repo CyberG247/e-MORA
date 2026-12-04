@@ -4,6 +4,8 @@ use App\Domains\Geography\GisService;
 use App\Domains\Incidents\EmergencyAlertService;
 use App\Domains\Reporting\ReportExportService;
 use App\Http\Controllers\Web\PollingAgentEmergencyController;
+use App\Http\Controllers\Web\PollingAgentForumController;
+use App\Models\ChatMessage;
 use App\Models\EmergencyAlert;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -17,8 +19,13 @@ Route::post('/emergency/login', [PollingAgentEmergencyController::class, 'login'
 Route::post('/emergency/logout', [PollingAgentEmergencyController::class, 'logout'])->middleware('auth')->name('emergency.logout');
 Route::get('/emergency', [PollingAgentEmergencyController::class, 'index'])->name('emergency.portal');
 Route::post('/emergency/report', [PollingAgentEmergencyController::class, 'store'])->name('emergency.report');
+Route::get('/forum', [PollingAgentForumController::class, 'index'])->name('forum.index');
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('/forum/messages', [PollingAgentForumController::class, 'messages'])->name('forum.messages');
+    Route::post('/forum/messages', [PollingAgentForumController::class, 'store'])->name('forum.messages.store');
+    Route::post('/forum/messages/{message:public_id}/pin', [PollingAgentForumController::class, 'togglePin'])->name('forum.messages.pin');
+    Route::post('/forum/messages/{message:public_id}/moderate', [PollingAgentForumController::class, 'moderate'])->name('forum.messages.moderate');
     Route::get('/admin/gis/data', function (Request $request, GisService $gis) {
         abort_unless($request->user()?->can('gis.view'), 403);
 

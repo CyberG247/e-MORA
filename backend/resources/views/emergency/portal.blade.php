@@ -167,10 +167,14 @@
                 <span style="font-size:12px;color:#475569;">&bull; {{ $user->assignedLga?->name ?? 'Jigawa Sector' }}</span>
             @endif
         </div>
-        <form method="POST" action="{{ route('emergency.logout') }}">
-            @csrf
-            <button type="submit" class="btn-outline">Sign Out</button>
-        </form>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <a href="#agents-forum-section" class="btn-outline" style="text-decoration:none;background:#008751;color:#FFFFFF;">Polling Agents Group Chat</a>
+            <a href="{{ route('forum.index') }}" class="btn-outline" style="text-decoration:none;">Full-Screen Forum</a>
+            <form method="POST" action="{{ route('emergency.logout') }}" style="margin:0;">
+                @csrf
+                <button type="submit" class="btn-outline">Sign Out</button>
+            </form>
+        </div>
     </div>
 
     <div class="container">
@@ -258,6 +262,14 @@
             @empty
                 <p style="margin:0;font-size:13px;color:#64748b;">No emergency SOS alerts triggered by your account.</p>
             @endforelse
+        </div>
+
+        <div id="agents-forum-section" style="margin-top:20px;">
+            @include('components.embedded-agents-forum', [
+                'canPost' => true,
+                'canModerate' => ! $user->hasRole('field_observer') && $user->hasAnyRole(['super_admin', 'state_director', 'control_room_manager', 'legal_compliance_officer']),
+                'height' => '420px',
+            ])
         </div>
     </div>
 

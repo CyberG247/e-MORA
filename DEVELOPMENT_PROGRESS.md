@@ -49,7 +49,7 @@ Inspected on host OS (**Arch Linux**, workspace `/home/bmk/Music/e-mora`):
 | **Module 6** | Evidence Management (SHA-256, malware scan, custody) | **Complete & Verified** |
 | **Module 7** | Result Document Observation & Review (non-official) | **Complete & Verified** |
 | **Module 8** | GIS Operational Map (Leaflet/OSM + privacy tiers) | **Complete & Verified** |
-| **Module 9** | Communication & Notification | **Complete & Verified** |
+| **Module 9** | Communication & Notification | **Complete & Verified** | Includes shared Polling Agents Group Chat Forum embedded in `/emergency`, `/forum`, `/admin/polling-agents-forum`, `/api/v1/forum/*`, and Flutter mobile app |
 | **Module 10** | Reporting & Analytics (PDF / XLSX / CSV) | **Complete & Verified** |
 | **Module 11** | AI-Assisted Operational Intelligence (advisory only) | **Complete & Verified** |
 | **Module 12** | Cybersecurity & Tamper-Evident Audit | **Complete & Verified** |
@@ -60,9 +60,9 @@ Inspected on host OS (**Arch Linux**, workspace `/home/bmk/Music/e-mora`):
 
 | Date | Suite / Check | Result | Notes |
 |---|---|---|---|
-| 2026-12-04 | Laravel PHPUnit (`php artisan test`) | **32 Passed (277 assertions), 0 Failed** | Covers Auth/MFA/Lockout, Geo-isolation/RBAC, Offline Sync, Incident Dual-Control, Emergency SOS & Control Room Priority Beep Alarm, Evidence Malware/Custody, Result Review, Audit Hash Chain, Geography/Dashboard (27 LGAs / 287 Wards / 4,509 PUs), Filament 6 Dashboards/GIS blinking dots/Exports, AI Advisory |
+| 2026-12-04 | Laravel PHPUnit (`php artisan test`) | **35 Passed (322 assertions), 0 Failed** | Covers Auth/MFA/Lockout, Geo-isolation/RBAC, Offline Sync, Incident Dual-Control, Emergency SOS & Control Room Priority Beep Alarm, Shared Polling Agents Group Chat Forum, Evidence Malware/Custody, Result Review, Audit Hash Chain, Geography/Dashboard (27 LGAs / 287 Wards / 4,509 PUs), Filament 6 Dashboards/GIS blinking dots/Exports, AI Advisory |
 | 2026-12-04 | Audit Chain CLI (`php artisan emora:audit-verify`) | **Exit 0** | Verified genesis-to-head SHA-256 hash chain |
-| 2026-12-04 | Flutter (`flutter analyze && flutter test`) | **0 Issues; 4/4 Passed** | AES-256 vault, offline-to-online sync recovery, 10-screen + Emergency SOS widget navigation & offline fallback, secure wipe |
+| 2026-12-04 | Flutter (`flutter analyze && flutter test`) | **0 Issues; 4/4 Passed** | AES-256 vault, offline-to-online sync recovery, 10-screen + Emergency SOS + Agents Group Forum widget tests, secure wipe |
 | 2026-12-04 | FastAPI AI (`pytest -v tests`) | **4/4 Passed** | Auth, categorise/summarise, duplicate detection, Pidgin translation, z-score anomalies, ethical guardrail refusal |
 | 2026-12-04 | Infra Scripts (`bash -n infra/scripts/*.sh`) | **Exit 0** | Valid shell syntax across `backup-db.sh`, `restore-drill.sh`, `healthcheck.sh` |
 | 2026-12-04 | Live Cross-Service E2E (`:8088` + `:8090`) | **Passed** | Live Laravel -> FastAPI advisory call, live `/`, `/admin/login`, `/api/v1/gis/geojson`, PDF (`879 KB`), XLSX (`4.9 KB`), CSV exports, `healthcheck.sh` |

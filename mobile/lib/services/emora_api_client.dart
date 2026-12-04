@@ -165,6 +165,46 @@ class EmoraApiClient {
         as Map<String, dynamic>;
   }
 
+  Future<Map<String, dynamic>> fetchForumMessages(
+    String token, {
+    String? topic,
+    int? afterId,
+  }) async {
+    final query = <String, String>{};
+    if (topic != null && topic.isNotEmpty) query['topic'] = topic;
+    if (afterId != null && afterId > 0) query['after_id'] = '$afterId';
+    final uri = _uri('/api/v1/forum/messages').replace(queryParameters: query.isEmpty ? null : query);
+    final res = await _client.get(uri, headers: _headers(token));
+    if (res.statusCode != 200) {
+      throw ApiException(res.statusCode, _extractMessage(res.body));
+    }
+    return (jsonDecode(res.body) as Map<String, dynamic>)['data']
+        as Map<String, dynamic>;
+  }
+
+  Future<ForumMessage> postForumMessage({
+    required String token,
+    required String body,
+    String topic = 'general',
+    int? replyToMessageId,
+  }) async {
+    final res = await _client.post(
+      _uri('/api/v1/forum/messages'),
+      headers: _headers(token),
+      body: jsonEncode({
+        'body': body,
+        'topic': topic,
+        'reply_to_message_id': ?replyToMessageId,
+      }),
+    );
+    if (res.statusCode != 201 && res.statusCode != 200) {
+      throw ApiException(res.statusCode, _extractMessage(res.body));
+    }
+    final data = (jsonDecode(res.body) as Map<String, dynamic>)['data']
+        as Map<String, dynamic>;
+    return ForumMessage.fromJson(data);
+  }
+
   Future<List<AppNotification>> fetchAnnouncements(String token) async {
     final res = await _client.get(
       _uri('/api/v1/announcements'),

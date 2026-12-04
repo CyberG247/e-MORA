@@ -397,3 +397,61 @@ class AppNotification {
   final DateTime receivedAt;
   final bool isRead;
 }
+
+class ForumMessage {
+  const ForumMessage({
+    required this.id,
+    required this.publicId,
+    required this.topic,
+    required this.topicLabel,
+    required this.body,
+    required this.isPinned,
+    required this.isMine,
+    required this.authorName,
+    required this.authorRole,
+    this.authorObserverCode,
+    required this.authorLga,
+    this.replyToAuthor,
+    this.replyToExcerpt,
+    required this.createdAt,
+    required this.timeLabel,
+  });
+
+  final int id;
+  final String publicId;
+  final String topic;
+  final String topicLabel;
+  final String body;
+  final bool isPinned;
+  final bool isMine;
+  final String authorName;
+  final String authorRole;
+  final String? authorObserverCode;
+  final String authorLga;
+  final String? replyToAuthor;
+  final String? replyToExcerpt;
+  final DateTime createdAt;
+  final String timeLabel;
+
+  factory ForumMessage.fromJson(Map<String, dynamic> json) {
+    final reply = json['reply_to'] as Map<String, dynamic>?;
+    return ForumMessage(
+      id: (json['id'] ?? 0) as int,
+      publicId: (json['public_id'] ?? '') as String,
+      topic: (json['topic'] ?? 'general') as String,
+      topicLabel: (json['topic_label'] ?? 'General Q&A') as String,
+      body: (json['body'] ?? '') as String,
+      isPinned: (json['is_pinned'] ?? false) as bool,
+      isMine: (json['is_mine'] ?? false) as bool,
+      authorName: (json['author_name'] ?? 'E-Mora Agent') as String,
+      authorRole: (json['author_role'] ?? 'Field Observer') as String,
+      authorObserverCode: json['author_observer_code'] as String?,
+      authorLga: (json['author_lga'] ?? 'Jigawa Sector') as String,
+      replyToAuthor: reply?['author_name'] as String?,
+      replyToExcerpt: reply?['excerpt'] as String?,
+      createdAt:
+          DateTime.tryParse((json['created_at'] ?? '') as String) ?? DateTime.now(),
+      timeLabel: (json['time_label'] ?? '') as String,
+    );
+  }
+}

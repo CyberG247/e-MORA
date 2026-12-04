@@ -163,6 +163,58 @@ void main() {
           201,
         );
       }
+      if (req.url.path == '/api/v1/forum/messages' && req.method == 'GET') {
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'can_post': true,
+              'messages': [
+                {
+                  'id': 1,
+                  'public_id': 'msg-uuid-1',
+                  'topic': 'accreditation',
+                  'topic_label': 'Accreditation / BVAS',
+                  'body': 'BVAS functioning normally in Hadejia PU-01.',
+                  'is_pinned': true,
+                  'is_mine': false,
+                  'author_name': 'Aisha Hadejia Agent',
+                  'author_role': 'Field Observer',
+                  'author_observer_code': 'EMR-JG-0002',
+                  'author_lga': 'Hadejia',
+                  'reply_to': null,
+                  'created_at': '2026-12-04T09:00:00Z',
+                  'time_label': '09:00',
+                }
+              ],
+            }
+          }),
+          200,
+        );
+      }
+      if (req.url.path == '/api/v1/forum/messages' && req.method == 'POST') {
+        final decoded = jsonDecode(req.body) as Map<String, dynamic>;
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'id': 2,
+              'public_id': 'msg-uuid-2',
+              'topic': decoded['topic'] ?? 'general',
+              'topic_label': 'General Q&A',
+              'body': decoded['body'],
+              'is_pinned': false,
+              'is_mine': true,
+              'author_name': 'Ibrahim Field Observer',
+              'author_role': 'Field Observer',
+              'author_observer_code': 'EMR-JG-0001',
+              'author_lga': 'Dutse',
+              'reply_to': null,
+              'created_at': '2026-12-04T09:02:00Z',
+              'time_label': '09:02',
+            }
+          }),
+          201,
+        );
+      }
       return http.Response(jsonEncode({'data': []}), 200);
     });
 
@@ -215,5 +267,22 @@ void main() {
     expect(repo.incidents.length, 1);
     expect(repo.incidents.first.severity, 'critical');
     expect(repo.incidents.first.immediateSafetyConcern, isTrue);
+
+    // Navigate back to Dashboard via BottomNav and open Agents Group Forum
+    await tester.tap(find.text('Home'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('tile_agents_forum')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('tile_agents_forum')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('BVAS functioning normally in Hadejia PU-01.'), findsOneWidget);
+    await tester.enterText(find.byKey(const Key('forum_message_field')), 'Confirmed calm queues in Dutse as well.');
+    await tester.tap(find.byKey(const Key('forum_send_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('Confirmed calm queues in Dutse as well.'), findsOneWidget);
   });
 }

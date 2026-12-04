@@ -147,6 +147,13 @@ class DashboardScreen extends StatelessWidget {
               color: EmoraPalette.advisoryGold,
               onTap: () => onNavigate('emergency_guidance'),
             ),
+            _ActionTile(
+              key: const Key('tile_agents_forum'),
+              icon: Icons.forum,
+              title: 'Agents Group Forum',
+              color: EmoraPalette.deepForest,
+              onTap: () => onNavigate('agents_forum'),
+            ),
           ],
         ),
       ],

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AiAdvisoryController;
 use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\ChatForumController;
 use App\Http\Controllers\Api\V1\DashboardController;
 use App\Http\Controllers\Api\V1\EmergencyAlertController;
 use App\Http\Controllers\Api\V1\EvidenceController;
@@ -77,6 +78,11 @@ Route::prefix('v1')->group(function (): void {
         Route::get('/notifications', [NotificationController::class, 'index']);
         Route::post('/notifications/{id}/read', [NotificationController::class, 'markRead']);
         Route::get('/announcements', [NotificationController::class, 'announcements']);
+
+        Route::get('/forum/messages', [ChatForumController::class, 'index']);
+        Route::post('/forum/messages', [ChatForumController::class, 'store']);
+        Route::post('/forum/messages/{message:public_id}/pin', [ChatForumController::class, 'togglePin']);
+        Route::post('/forum/messages/{message:public_id}/moderate', [ChatForumController::class, 'moderate']);
 
         Route::get('/audit-logs', [AuditLogController::class, 'index']);
         Route::post('/audit-logs/verify-chain', [AuditLogController::class, 'verifyChain']);

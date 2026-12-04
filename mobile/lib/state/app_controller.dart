@@ -26,6 +26,8 @@ class AppController extends ChangeNotifier {
   bool isBusy = false;
   String? statusMessage;
   ObserverAssignment? assignment;
+  List<ForumMessage> forumMessages = [];
+  bool forumCanPost = true;
   List<AppNotification> notifications = [
     AppNotification(
       id: 'welcome-1',
@@ -269,6 +271,46 @@ class AppController extends ChangeNotifier {
   void toggleConnectivity(bool online) {
     isOnline = online;
     notifyListeners();
+  }
+
+  Future<void> loadForumMessages({String? topic}) async {
+    if (!isAuthenticated) return;
+    try {
+      final data = await _api.fetchForumMessages(session!.token, topic: topic);
+      forumCanPost = (data['can_post'] ?? true) as bool;
+      final list = (data['messages'] ?? []) as List<dynamic>;
+      forumMessages = list
+          .map((item) => ForumMessage.fromJson(item as Map<String, dynamic>))
+          .toList();
+      notifyListeners();
+    } catch (e) {
+      statusMessage = 'Unable to load group forum: $e';
+      notifyListeners();
+    }
+  }
+
+  Future<bool> sendForumMessage({
+    required String body,
+    String topic = 'general',
+    int? replyToMessageId,
+  }) async {
+    if (!isAuthenticated || body.trim().isEmpty) return false;
+    try {
+      final msg = await _api.postForumMessage(
+        token: session!.token,
+        body: body.trim(),
+        topic: topic,
+        replyToMessageId: replyToMessageId,
+      );
+      forumMessages = [...forumMessages, msg];
+      statusMessage = 'Message sent to Jigawa Polling Agents Forum.';
+      notifyListeners();
+      return true;
+    } catch (e) {
+      statusMessage = e.toString();
+      notifyListeners();
+      return false;
+    }
   }
 
   Future<void> secureLogout() async {
