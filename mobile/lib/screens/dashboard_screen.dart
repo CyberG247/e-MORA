@@ -80,6 +80,27 @@ class DashboardScreen extends StatelessWidget {
                     color: EmoraPalette.deepForest, fontWeight: FontWeight.w600)),
           ),
         const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
+          height: 52,
+          child: ElevatedButton.icon(
+            key: const Key('dashboard_emergency_sos_button'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: EmoraPalette.criticalCrimson,
+              foregroundColor: EmoraPalette.crispWhite,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onPressed: () => onNavigate('emergency_sos'),
+            icon: const Icon(Icons.sos),
+            label: const Text(
+              'EMERGENCY SOS — Thugs / Ballot Theft / Violence',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
         GridView.count(
           crossAxisCount: 2,
           shrinkWrap: true,

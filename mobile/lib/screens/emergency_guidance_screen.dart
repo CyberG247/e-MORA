@@ -31,7 +31,7 @@ class EmergencyGuidanceScreen extends StatelessWidget {
                 SizedBox(height: 6),
                 Text('3. Never ask voters for their ballot choices or collect citizens\' private data.'),
                 SizedBox(height: 6),
-                Text('4. Use Report Incident -> Immediate Safety Concern if assistance or extraction is needed.'),
+                Text('4. Tap EMERGENCY SOS on Dashboard (or Report Incident -> Immediate Safety Concern) to sound the Control Room priority alarm immediately.'),
                 SizedBox(height: 6),
                 Text('5. If cellular data drops, continue capturing reports offline; E-Mora syncs automatically on reconnect.'),
               ],

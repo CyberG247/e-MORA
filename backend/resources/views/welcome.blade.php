@@ -139,6 +139,7 @@
             </p>
             <div class="actions">
                 <a href="/admin/login" class="btn-primary">Open Control Room (/admin)</a>
+                <a href="/emergency" class="btn-secondary" style="background:#DC2626;border-color:#DC2626;color:#FFFFFF;font-weight:800;">Polling Agent Emergency SOS (/emergency)</a>
                 <a href="/api/v1/health" class="btn-secondary">API Health Status</a>
             </div>
         </div>

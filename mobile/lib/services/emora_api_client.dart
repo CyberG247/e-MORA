@@ -133,6 +133,38 @@ class EmoraApiClient {
         as Map<String, dynamic>;
   }
 
+  Future<Map<String, dynamic>> triggerEmergencyAlert({
+    required String token,
+    required String clientUuid,
+    required String emergencyType,
+    String? description,
+    required bool locationConsentGranted,
+    double? latitude,
+    double? longitude,
+  }) async {
+    final res = await _client.post(
+      _uri('/api/v1/emergency-alerts'),
+      headers: _headers(token),
+      body: jsonEncode({
+        'client_uuid': clientUuid,
+        'emergency_type': emergencyType,
+        if (description != null && description.isNotEmpty)
+          'description': description,
+        'location_consent_granted': locationConsentGranted,
+        if (locationConsentGranted && latitude != null) 'latitude': latitude,
+        if (locationConsentGranted && longitude != null) 'longitude': longitude,
+        'original_reported_at': DateTime.now().toUtc().toIso8601String(),
+      }),
+    );
+
+    if (res.statusCode != 201 && res.statusCode != 200) {
+      throw ApiException(res.statusCode, _extractMessage(res.body));
+    }
+
+    return (jsonDecode(res.body) as Map<String, dynamic>)['data']
+        as Map<String, dynamic>;
+  }
+
   Future<List<AppNotification>> fetchAnnouncements(String token) async {
     final res = await _client.get(
       _uri('/api/v1/announcements'),

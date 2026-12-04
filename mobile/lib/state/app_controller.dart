@@ -165,6 +165,69 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  Future<Map<String, dynamic>?> triggerEmergencySos({
+    required String emergencyType,
+    required String emergencyLabel,
+    String? description,
+    required bool locationConsentGranted,
+    double? latitude,
+    double? longitude,
+  }) async {
+    final clientUuid = _uuid.v4();
+    final safeDesc = (description != null && description.trim().isNotEmpty)
+        ? description.trim()
+        : 'URGENT SOS: Polling agent reported $emergencyLabel.';
+
+    if (isOnline && isAuthenticated) {
+      isBusy = true;
+      notifyListeners();
+      try {
+        final data = await _api.triggerEmergencyAlert(
+          token: session!.token,
+          clientUuid: clientUuid,
+          emergencyType: emergencyType,
+          description: safeDesc,
+          locationConsentGranted: locationConsentGranted,
+          latitude: latitude,
+          longitude: longitude,
+        );
+        statusMessage =
+            'EMERGENCY SOS SENT! Control Room priority alarm triggered.';
+        isBusy = false;
+        notifyListeners();
+        return data;
+      } catch (_) {
+        isBusy = false;
+      }
+    }
+
+    final fallbackItem = LocalIncident(
+      clientUuid: clientUuid,
+      incidentCategoryId: 1,
+      categoryLabel: 'Emergency SOS',
+      title: '[EMERGENCY SOS] $emergencyLabel',
+      description: safeDesc,
+      severity: 'critical',
+      originalReportedAt: DateTime.now().toUtc(),
+      assignedLocationLabel: assignment != null
+          ? '${assignment!.lgaName} / ${assignment!.wardName}'
+          : 'Assigned Location',
+      peopleAffectedAggregate: 0,
+      immediateSafetyConcern: true,
+      requestedResponse:
+          'Immediate Control Room priority escalation and observer safety check.',
+      locationConsentGranted: locationConsentGranted,
+      latitude: locationConsentGranted ? latitude : null,
+      longitude: locationConsentGranted ? longitude : null,
+    );
+
+    await _repo.enqueueIncident(fallbackItem);
+    statusMessage =
+        'Offline: Emergency SOS encrypted locally and queued for priority sync.';
+    notifyListeners();
+    return null;
+  }
+
   Future<void> queueEvidence({
     required String filename,
     required String mimeType,

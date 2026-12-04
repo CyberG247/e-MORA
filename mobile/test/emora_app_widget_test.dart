@@ -50,6 +50,24 @@ void main() {
       if (req.url.path == '/api/v1/announcements') {
         return http.Response(jsonEncode({'data': []}), 200);
       }
+      if (req.url.path == '/api/v1/emergency-alerts') {
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'alert': {
+                'public_id': 'sos-uuid-1',
+                'emergency_type': 'ballot_box_snatching',
+                'status': 'active',
+              },
+              'incident': {
+                'reference_code': 'EMR-INC-2026-00001',
+                'severity': 'critical',
+              }
+            }
+          }),
+          201,
+        );
+      }
       return http.Response(jsonEncode({'data': {}}), 200);
     });
 
@@ -108,5 +126,94 @@ void main() {
     // Back at Login screen and queue wiped
     expect(find.byKey(const Key('login_submit_button')), findsOneWidget);
     expect(repo.observations, isEmpty);
+  });
+
+  testWidgets('E-Mora polling agent can trigger Emergency SOS online and queue offline fallback', (tester) async {
+    String? sentEmergencyType;
+
+    final mockHttp = MockClient((req) async {
+      if (req.url.path == '/api/v1/auth/login') {
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'token': 'sanctum-token-sos',
+              'user': {
+                'public_id': 'user-uuid-sos',
+                'name': 'Ibrahim Field Observer',
+                'email': 'observer.dutse@emora.local',
+                'assigned_state_id': 1,
+                'assigned_lga_id': 6,
+                'assigned_ward_id': 11,
+              }
+            }
+          }),
+          200,
+        );
+      }
+      if (req.url.path == '/api/v1/emergency-alerts') {
+        final decoded = jsonDecode(req.body) as Map<String, dynamic>;
+        sentEmergencyType = decoded['emergency_type'] as String?;
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'alert': {'public_id': 'sos-1', 'status': 'active'},
+              'incident': {'reference_code': 'EMR-INC-2026-00099'},
+            }
+          }),
+          201,
+        );
+      }
+      return http.Response(jsonEncode({'data': []}), 200);
+    });
+
+    final repo = OfflineQueueRepository(
+      keyStore: InMemoryKeyStore(),
+      useDiskPersistence: false,
+    );
+    final api = EmoraApiClient(baseUrl: 'https://emora.example.ng', httpClient: mockHttp);
+    final controller = AppController(
+      repository: repo,
+      apiClient: api,
+      offlineModeDefault: false,
+    );
+
+    await tester.pumpWidget(EmoraFieldApp(controller: controller));
+    await tester.enterText(find.byKey(const Key('login_password_field')), 'Emora@2026!Secure');
+    await tester.tap(find.byKey(const Key('login_submit_button')));
+    await tester.pumpAndSettle();
+
+    // Trigger online SOS from Dashboard SOS button
+    await tester.tap(find.byKey(const Key('dashboard_emergency_sos_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sos_type_ballot_box_snatching')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('emergency_sos_description_field')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('emergency_sos_description_field')),
+      'Armed thugs attempting ballot box snatching at Dutse PU.',
+    );
+    await tester.ensureVisible(find.byKey(const Key('emergency_sos_submit_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('emergency_sos_submit_button')));
+    await tester.pumpAndSettle();
+
+    expect(sentEmergencyType, 'ballot_box_snatching');
+    expect(controller.statusMessage, contains('EMERGENCY SOS SENT'));
+
+    // Offline fallback saves encrypted critical incident
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    controller.toggleConnectivity(false);
+    await tester.tap(find.byKey(const Key('dashboard_emergency_sos_button')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('emergency_sos_submit_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('emergency_sos_submit_button')));
+    await tester.pumpAndSettle();
+
+    expect(repo.incidents.length, 1);
+    expect(repo.incidents.first.severity, 'critical');
+    expect(repo.incidents.first.immediateSafetyConcern, isTrue);
   });
 }

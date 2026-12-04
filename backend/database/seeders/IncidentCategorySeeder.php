@@ -75,6 +75,14 @@ class IncidentCategorySeeder extends Seeder
                 'default_sla_minutes' => 180,
                 'requires_legal_review' => false,
             ],
+            [
+                'slug' => 'emergency-violence-disruption',
+                'name' => 'Emergency SOS — Violence / Thugs / Ballot Theft',
+                'description' => 'Priority emergency alert from polling agent regarding thugs, ballot box stealing, violence, or immediate safety threat.',
+                'default_severity' => SeverityLevel::CRITICAL->value,
+                'default_sla_minutes' => 5,
+                'requires_legal_review' => true,
+            ],
         ];
 
         foreach ($categories as $category) {

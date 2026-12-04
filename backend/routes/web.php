@@ -1,13 +1,22 @@
 <?php
 
 use App\Domains\Geography\GisService;
+use App\Domains\Incidents\EmergencyAlertService;
 use App\Domains\Reporting\ReportExportService;
+use App\Http\Controllers\Web\PollingAgentEmergencyController;
+use App\Models\EmergencyAlert;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
 });
+
+Route::get('/emergency/login', [PollingAgentEmergencyController::class, 'showLogin'])->name('emergency.login');
+Route::post('/emergency/login', [PollingAgentEmergencyController::class, 'login'])->middleware('throttle:auth')->name('emergency.login.submit');
+Route::post('/emergency/logout', [PollingAgentEmergencyController::class, 'logout'])->middleware('auth')->name('emergency.logout');
+Route::get('/emergency', [PollingAgentEmergencyController::class, 'index'])->name('emergency.portal');
+Route::post('/emergency/report', [PollingAgentEmergencyController::class, 'store'])->name('emergency.report');
 
 Route::middleware('auth')->group(function (): void {
     Route::get('/admin/gis/data', function (Request $request, GisService $gis) {
@@ -47,4 +56,39 @@ Route::middleware('auth')->group(function (): void {
 
         return $exporter->export($request->user(), $validated['type'], $validated['format'], $validated);
     })->name('admin.reports.export');
+
+    Route::get('/admin/emergency-alerts/active', function (Request $request, EmergencyAlertService $alerts) {
+        abort_unless($request->user()?->can('incidents.view'), 403);
+
+        $active = $alerts->activeAlertsFor($request->user());
+
+        return response()->json([
+            'data' => $active,
+            'count' => $active->count(),
+            'meta' => [
+                'is_internal_non_official' => true,
+                'disclaimer' => config('emora.disclaimer'),
+            ],
+        ]);
+    })->name('admin.emergency.active');
+
+    Route::post('/admin/emergency-alerts/{alert:public_id}/acknowledge', function (Request $request, EmergencyAlert $alert, EmergencyAlertService $alerts) {
+        $validated = $request->validate([
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $updated = $alerts->acknowledge($alert, $request->user(), $validated['notes'] ?? null);
+
+        return response()->json([
+            'data' => [
+                'public_id' => $updated->public_id,
+                'status' => $updated->status,
+                'acknowledged_at' => $updated->acknowledged_at?->toIso8601String(),
+            ],
+            'meta' => [
+                'is_internal_non_official' => true,
+                'disclaimer' => config('emora.disclaimer'),
+            ],
+        ]);
+    })->name('admin.emergency.acknowledge');
 });

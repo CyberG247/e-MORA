@@ -34,6 +34,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandLogoHeight('2.5rem')
             ->darkMode(true)
             ->databaseNotifications()
+            ->databaseNotificationsPolling('5s')
             ->colors([
                 'primary' => [
                     50 => '#ecfdf5',
@@ -56,6 +57,10 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(
                 PanelsRenderHook::BODY_START,
                 fn () => view('filament.compliance-banner')
+            )
+            ->renderHook(
+                PanelsRenderHook::BODY_END,
+                fn () => view('filament.emergency-alarm-monitor')
             )
             ->navigationGroups([
                 NavigationGroup::make('Command & Monitoring'),

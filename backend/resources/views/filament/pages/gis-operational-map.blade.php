@@ -163,6 +163,12 @@
             animation-name: emora-blink-incident;
             animation-duration: 1.15s;
         }
+        .emora-dot-sos {
+            background-color: #DC2626;
+            border: 3px solid #FCD34D;
+            animation-name: emora-blink-incident;
+            animation-duration: 0.65s;
+        }
         .emora-legend-dot {
             display: inline-block;
             width: 10px;
@@ -338,13 +344,18 @@
                     (incPayload.data?.features || []).forEach(feature => {
                         const coords = feature.geometry.coordinates;
                         const props = feature.properties || {};
-                        const color = severityColor[props.severity] || '#DC2626';
+                        const isSos = Boolean(props.is_emergency_sos);
+                        const color = isSos ? '#DC2626' : (severityColor[props.severity] || '#DC2626');
                         const marker = L.marker([coords[1], coords[0]], {
-                            icon: makeBlinkIcon('emora-dot-incident', 14, color)
+                            icon: makeBlinkIcon(isSos ? 'emora-dot-sos' : 'emora-dot-incident', isSos ? 18 : 14, color)
                         });
 
+                        const sosHeader = isSos
+                            ? `<div style="color:#DC2626;font-weight:900;">EMERGENCY SOS (${esc(props.emergency_status || 'active').toUpperCase()})</div>`
+                            : '';
+                        const puLine = props.polling_unit_name ? `<br>PU: ${esc(props.polling_unit_name)}` : '';
                         const popup = props.reference_code
-                            ? `<strong>${esc(props.reference_code)}</strong><br>${esc(props.category)}<br>Severity: ${esc(props.severity)}<br>Status: ${esc(props.verification_status)}<br>LGA: ${esc(props.lga_name)}<br><em>Precision: ${esc(props.coordinate_precision)}</em>`
+                            ? `${sosHeader}<strong>${esc(props.reference_code)}</strong><br>${esc(props.category)}<br>Severity: ${esc(props.severity)}<br>Status: ${esc(props.verification_status)}<br>LGA: ${esc(props.lga_name)}${puLine}<br><em>Precision: ${esc(props.coordinate_precision)}</em>`
                             : `<strong>${esc(props.lga_name || 'LGA')}</strong><br>Incidents: ${esc(props.incident_count)}<br><em>Precision: ${esc(props.coordinate_precision)}</em>`;
 
                         marker.bindPopup(popup);

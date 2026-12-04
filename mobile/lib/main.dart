@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'screens/dashboard_screen.dart';
 import 'screens/emergency_guidance_screen.dart';
+import 'screens/emergency_sos_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/my_assignment_screen.dart';
 import 'screens/my_reports_screen.dart';
@@ -61,6 +62,7 @@ class _FieldShellState extends State<_FieldShell> {
 
   static const _menuItems = <String, String>{
     'dashboard': 'Dashboard',
+    'emergency_sos': 'Emergency SOS',
     'my_assignment': 'My Assignment',
     'submit_observation': 'Submit Observation',
     'report_incident': 'Report Incident',
@@ -164,6 +166,10 @@ class _FieldShellState extends State<_FieldShell> {
   Widget _buildScreen() {
     return switch (_currentRoute) {
       'my_assignment' => MyAssignmentScreen(controller: widget.controller),
+      'emergency_sos' => EmergencySosScreen(
+          controller: widget.controller,
+          onCompleted: () => setState(() => _currentRoute = 'dashboard'),
+        ),
       'submit_observation' => SubmitObservationScreen(
           controller: widget.controller,
           onSubmitted: () => setState(() => _currentRoute = 'my_reports'),

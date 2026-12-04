@@ -59,7 +59,7 @@ class GeographicScopeService
 
         // Field observers & unrecognized roles can only access their own records.
         $ownerColumn = match ($table) {
-            'incidents' => 'reporter_user_id',
+            'incidents', 'emergency_alerts' => 'reporter_user_id',
             'evidence_files' => 'uploader_user_id',
             'result_document_submissions' => 'submitted_by_user_id',
             default => 'user_id',

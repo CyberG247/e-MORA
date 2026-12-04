@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AiAdvisoryController;
 use App\Http\Controllers\Api\V1\AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
+use App\Http\Controllers\Api\V1\EmergencyAlertController;
 use App\Http\Controllers\Api\V1\EvidenceController;
 use App\Http\Controllers\Api\V1\GeographyController;
 use App\Http\Controllers\Api\V1\GisController;
@@ -52,6 +53,10 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/incidents/{incident:public_id}/transition', [IncidentController::class, 'transition']);
         Route::post('/incidents/{incident:public_id}/comments', [IncidentController::class, 'storeComment']);
         Route::post('/incidents/{incident:public_id}/ai-advisory', [AiAdvisoryController::class, 'analyseIncident']);
+
+        Route::get('/emergency-alerts', [EmergencyAlertController::class, 'index']);
+        Route::post('/emergency-alerts', [EmergencyAlertController::class, 'store']);
+        Route::post('/emergency-alerts/{alert:public_id}/acknowledge', [EmergencyAlertController::class, 'acknowledge']);
 
         Route::post('/evidence', [EvidenceController::class, 'store']);
         Route::get('/evidence/{evidence:public_id}', [EvidenceController::class, 'show']);

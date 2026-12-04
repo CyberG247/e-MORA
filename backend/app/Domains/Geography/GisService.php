@@ -29,7 +29,13 @@ class GisService
         }
 
         $query = Incident::query()
-            ->with(['lga:id,name,center_lat,center_lng', 'ward:id,name,center_lat,center_lng', 'category:id,name'])
+            ->with([
+                'lga:id,name,center_lat,center_lng',
+                'ward:id,name,center_lat,center_lng',
+                'pollingUnit:id,code,name,latitude,longitude',
+                'category:id,name',
+                'emergencyAlert:id,incident_id,emergency_type,status',
+            ])
             ->forUser($user);
 
         if (! empty($filters['lga_id'])) {
@@ -71,13 +77,15 @@ class GisService
 
         $features = $incidents->map(function (Incident $incident) use ($tier): array {
             if ($tier === GeoCoordinateTier::EXACT) {
-                $lat = $incident->latitude ?? $incident->ward?->center_lat ?? $incident->lga?->center_lat;
-                $lng = $incident->longitude ?? $incident->ward?->center_lng ?? $incident->lga?->center_lng;
+                $lat = $incident->latitude ?? $incident->pollingUnit?->latitude ?? $incident->ward?->center_lat ?? $incident->lga?->center_lat;
+                $lng = $incident->longitude ?? $incident->pollingUnit?->longitude ?? $incident->ward?->center_lng ?? $incident->lga?->center_lng;
             } else {
                 // WARD_CENTROID tier explicitly redacts exact observer/incident GPS coordinates.
                 $lat = $incident->ward?->center_lat ?? $incident->lga?->center_lat;
                 $lng = $incident->ward?->center_lng ?? $incident->lga?->center_lng;
             }
+
+            $alert = $incident->emergencyAlert;
 
             return [
                 'type' => 'Feature',
@@ -94,6 +102,10 @@ class GisService
                     'verification_status' => $incident->verification_status->value,
                     'lga_name' => $incident->lga?->name,
                     'ward_name' => $incident->ward?->name,
+                    'polling_unit_name' => $incident->pollingUnit?->name,
+                    'is_emergency_sos' => $alert !== null,
+                    'emergency_type' => $alert?->emergency_type,
+                    'emergency_status' => $alert?->status,
                     'coordinate_precision' => $tier->value,
                 ],
             ];
