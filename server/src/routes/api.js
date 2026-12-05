@@ -24,6 +24,7 @@ const {
 const { acknowledgeAlert, EMERGENCY_TYPES, listAlertsFor, triggerEmergencySos } = require('../services/emergency');
 const { listMessages, moderateHide, postMessage, togglePin } = require('../services/forum');
 const { recordEvidenceDownload, uploadEvidence } = require('../services/evidence');
+const { broadcastTallyUpdate, getLiveTally, tallyEvents } = require('../services/tally');
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -59,6 +60,43 @@ function createApiRouter(db) {
       state: 'Jigawa State (JG)',
       geography: counts,
       timestamp: new Date().toISOString(),
+    });
+  });
+
+  // Public Read-Only Live Party Vote Tally & Real-Time SSE Stream (Non-Official)
+  router.get('/public/live-tally', (req, res) => {
+    const electionType = String(req.query.election_type || 'all');
+    return respond(res, getLiveTally(db, { electionType }));
+  });
+
+  router.get('/public/live-tally/stream', (req, res) => {
+    const electionType = String(req.query.election_type || 'all');
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+
+    const sendSnapshot = () => {
+      try {
+        const payload = getLiveTally(db, { electionType });
+        res.write(`event: tally\ndata: ${JSON.stringify(payload)}\n\n`);
+      } catch (_) {}
+    };
+
+    sendSnapshot();
+    const onUpdate = () => sendSnapshot();
+    tallyEvents.on('updated', onUpdate);
+    const heartbeat = setInterval(() => {
+      try {
+        res.write(': ping\n\n');
+      } catch (_) {}
+    }, 20000);
+
+    req.on('close', () => {
+      clearInterval(heartbeat);
+      tallyEvents.off('updated', onUpdate);
+      res.end();
     });
   });
 
@@ -507,6 +545,7 @@ function createApiRouter(db) {
   router.post('/result-documents', requireAuth, requirePermission('results.submit'), (req, res, next) => {
     try {
       const row = submitResultDocument(db, req.user, req.body || {});
+      broadcastTallyUpdate();
       return respond(res, row, 201);
     } catch (e) {
       return next(e);

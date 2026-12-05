@@ -141,7 +141,72 @@
       rows.map((r) => `<tr><td>${esc(r.original_filename)}</td><td><code>${esc(r.sha256_hash.slice(0, 16))}...</code></td><td>${esc(r.uploader_name)}</td><td>${esc(r.lga_name)}</td></tr>`).join('') + '</tbody></table>' : '<p>No evidence uploads yet.</p>';
   }
 
+  let resultsFormInitialized = false;
+
+  async function initResultsEntryForm() {
+    if (resultsFormInitialized) return;
+    const lgaSel = document.getElementById('res-lga-select');
+    const puSel = document.getElementById('res-pu-select');
+    const form = document.getElementById('res-submit-form');
+    const statusEl = document.getElementById('res-submit-status');
+    if (!lgaSel || !puSel || !form) return;
+    resultsFormInitialized = true;
+
+    async function loadPusForLga(lgaId) {
+      const qs = lgaId ? `?lga_id=${encodeURIComponent(lgaId)}` : '';
+      const r = await fetch(`/api/v1/geography/polling-units${qs}`);
+      if (!r.ok) return;
+      const pus = (await r.json()).data || [];
+      puSel.innerHTML = pus.slice(0, 120).map((p) => `<option value="${p.id}">${esc(p.name)} (${esc(p.code)})</option>`).join('');
+    }
+
+    const lgaRes = await fetch('/api/v1/geography/lgas');
+    if (lgaRes.ok) {
+      const lgas = (await lgaRes.json()).data || [];
+      lgaSel.innerHTML = lgas.map((l) => `<option value="${l.id}">${esc(l.name)}</option>`).join('');
+      if (lgas[0]) await loadPusForLga(lgas[0].id);
+    }
+
+    lgaSel.addEventListener('change', () => loadPusForLga(lgaSel.value));
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (statusEl) statusEl.textContent = 'Submitting tally...';
+      const apc = Number(document.getElementById('res-apc').value || 0);
+      const pdp = Number(document.getElementById('res-pdp').value || 0);
+      const nnpp = Number(document.getElementById('res-nnpp').value || 0);
+      const lp = Number(document.getElementById('res-lp').value || 0);
+      const other = Number(document.getElementById('res-other').value || 0);
+      const total = apc + pdp + nnpp + lp + other;
+      const res = await fetch('/api/v1/result-documents', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          polling_unit_id: Number(puSel.value),
+          election_type: document.getElementById('res-election-type').value,
+          accredited_voters_observed: Number(document.getElementById('res-accredited').value || 0),
+          total_valid_votes_observed: total,
+          party_tallies: { APC: apc, PDP: pdp, NNPP: nnpp, LP: lp, OTHERS: other },
+        }),
+      });
+      if (res.ok) {
+        if (statusEl) {
+          statusEl.style.color = '#267D3E';
+          statusEl.textContent = `Tally saved (${total} valid votes) — Landing Page (/) digital vote counters updated live!`;
+        }
+        await loadResults();
+      } else {
+        const d = await res.json().catch(() => ({}));
+        if (statusEl) {
+          statusEl.style.color = '#E62B34';
+          statusEl.textContent = d.message || 'Unable to submit tally.';
+        }
+      }
+    });
+  }
+
   async function loadResults() {
+    initResultsEntryForm();
     const res = await fetch('/api/v1/result-documents');
     const wrap = document.getElementById('results-table-wrap');
     if (!res.ok) { wrap.textContent = 'Access restricted.'; return; }

@@ -396,23 +396,32 @@ function seedPresentationData(db, ctx) {
     );
   }
 
-  // 5 Non-Official Result Document Observations on PUs id > 5 (leaving id=1 free for automated test)
+  // Non-Official Result Document Observations across 12 Jigawa LGAs on PUs id > 5 (leaving id=1 free for automated test)
   const resSpecs = [
-    [0, 312, 298, '{"APC":195,"PDP":88,"NNPP":15}', 0, null],
-    [1, 410, 392, '{"APC":248,"PDP":112,"NNPP":32}', 0, null],
-    [2, 285, 270, '{"APC":180,"PDP":75,"NNPP":15}', 0, null],
-    [4, 360, 345, '{"APC":210,"PDP":120,"NNPP":15}', 1, 'Peer submission reported 358 valid votes; flagged for human verification.'],
-    [4, 360, 358, '{"APC":218,"PDP":125,"NNPP":15}', 1, 'Peer submission reported 345 valid votes; flagged for human verification.'],
+    [0, 382, 366, '{"APC":235,"PDP":98,"NNPP":21,"LP":7,"OTHERS":5}', 0, null],
+    [1, 410, 392, '{"APC":248,"PDP":104,"NNPP":28,"LP":8,"OTHERS":4}', 0, null],
+    [2, 295, 281, '{"APC":184,"PDP":72,"NNPP":16,"LP":5,"OTHERS":4}', 0, null],
+    [3, 344, 329, '{"APC":212,"PDP":86,"NNPP":22,"LP":6,"OTHERS":3}', 0, null],
+    [4, 360, 345, '{"APC":210,"PDP":110,"NNPP":18,"LP":4,"OTHERS":3}', 1, 'Peer submission reported 358 valid votes; flagged for human verification.'],
+    [4, 360, 358, '{"APC":218,"PDP":115,"NNPP":18,"LP":4,"OTHERS":3}', 1, 'Peer submission reported 345 valid votes; flagged for human verification.'],
+    [5, 425, 408, '{"APC":262,"PDP":108,"NNPP":24,"LP":9,"OTHERS":5}', 0, null],
+    [6, 318, 301, '{"APC":194,"PDP":82,"NNPP":17,"LP":5,"OTHERS":3}', 0, null],
+    [7, 376, 361, '{"APC":231,"PDP":94,"NNPP":25,"LP":6,"OTHERS":5}', 0, null],
+    [8, 289, 274, '{"APC":176,"PDP":71,"NNPP":18,"LP":6,"OTHERS":3}', 0, null],
+    [9, 352, 338, '{"APC":219,"PDP":88,"NNPP":21,"LP":6,"OTHERS":4}', 0, null],
+    [10, 304, 290, '{"APC":188,"PDP":78,"NNPP":15,"LP":5,"OTHERS":4}', 0, null],
+    [11, 338, 322, '{"APC":209,"PDP":85,"NNPP":19,"LP":6,"OTHERS":3}', 0, null],
   ];
   for (let i = 0; i < resSpecs.length; i += 1) {
     const [secIdx, acc, valid, tallies, flag, notes] = resSpecs[i];
     const sec = sectors[secIdx % sectors.length];
-    const submitter = i === 4 ? sectors[3].user : sec.user;
+    const submitter = i === 5 ? sectors[3].user : sec.user;
     if (!sec.wp?.pu_id || sec.wp.pu_id <= 5) continue;
+    const ts = new Date(Date.now() - (resSpecs.length - i) * 3 * 60000).toISOString();
     db.prepare(`
       INSERT INTO result_document_submissions (public_id, submitted_by_user_id, state_id, lga_id, ward_id, polling_unit_id, election_type, accredited_voters_observed, total_valid_votes_observed, party_tallies_json, verification_status, discrepancy_flag, discrepancy_notes, is_internal_non_official, created_at)
       VALUES (?, ?, ?, ?, ?, ?, 'governorship', ?, ?, ?, 'submitted', ?, ?, 1, ?)
-    `).run(crypto.randomUUID(), submitter.id, stateId, sec.lga.id, sec.wp.ward_id, sec.wp.pu_id, acc, valid, tallies, flag, notes, new Date().toISOString());
+    `).run(crypto.randomUUID(), submitter.id, stateId, sec.lga.id, sec.wp.ward_id, sec.wp.pu_id, acc, valid, tallies, flag, notes, ts);
   }
 
   // 4 Verified Evidence Files

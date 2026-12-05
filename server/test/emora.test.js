@@ -370,4 +370,40 @@ test('E-Mora Node.js full enterprise platform verification', async (t) => {
     assert.equal(verify.valid, true);
     assert.ok(verify.checked >= 5);
   });
+
+  await t.test('8. Public live party vote tally reflects new EC8A submissions in real time', async () => {
+    const landingHtml = await (await fetch(`${srv.baseUrl}/`)).text();
+    assert.match(landingHtml, /live-tally\.js/);
+    assert.match(landingHtml, /emora-tally-stage/);
+
+    const beforeRes = await fetch(`${srv.baseUrl}/api/v1/public/live-tally`);
+    assert.equal(beforeRes.status, 200);
+    const before = (await beforeRes.json()).data;
+    assert.match(before.disclaimer, /NON-OFFICIAL/);
+    assert.equal(before.parties.length, 5);
+    assert.equal(before.lga_breakdown.length, 27);
+    const apcBefore = before.parties.find((p) => p.code === 'APC').votes;
+
+    const { token: obsToken } = await login(srv.baseUrl, 'observer.dutse@emora.local');
+    const subRes = await fetch(`${srv.baseUrl}/api/v1/result-documents`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${obsToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        polling_unit_id: 2,
+        election_type: 'governorship',
+        accredited_voters_observed: 350,
+        total_valid_votes_observed: 330,
+        party_tallies: { APC: 250, PDP: 60, NNPP: 15, LP: 3, OTHERS: 2 },
+      }),
+    });
+    assert.equal(subRes.status, 201);
+
+    const afterRes = await fetch(`${srv.baseUrl}/api/v1/public/live-tally`);
+    assert.equal(afterRes.status, 200);
+    const after = (await afterRes.json()).data;
+    const apcAfter = after.parties.find((p) => p.code === 'APC').votes;
+    assert.equal(apcAfter, apcBefore + 250);
+    assert.ok(after.recent_feed.length >= 1);
+    assert.equal(after.recent_feed[0].parties.APC, 250);
+  });
 });
