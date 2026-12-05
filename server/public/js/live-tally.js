@@ -8,16 +8,37 @@
   const lgaBodyEl = document.getElementById('tally-lga-body');
   const feedEl = document.getElementById('tally-recent-feed');
   const lgaSearchEl = document.getElementById('tally-lga-search');
+  const simToggleEl = document.getElementById('tally-sim-toggle');
 
   if (!partyGridEl) return;
+
+  const SIM_RACES = ['presidential', 'governorship', 'senatorial', 'house_of_reps', 'state_assembly'];
+  const LIVE_TICK_RULES = [
+    { code: 'APC', everySec: 4, amount: 7 },
+    { code: 'PDP', everySec: 10, amount: 2 },
+    { code: 'ADC', everySec: 12, amount: 2 },
+    { code: 'NDC', everySec: 12, amount: 2 },
+    { code: 'NNPP', everySec: 14, amount: 2 },
+    { code: 'APM', everySec: 16, amount: 2 },
+    { code: 'ACCORD', everySec: 18, amount: 2 },
+  ];
 
   let currentElectionType = 'all';
   let lastPartyVotes = {};
   let activeDeltas = {};
   let lastTopFeedId = 0;
   let lastPayload = null;
+  let serverBasePayload = null;
+  let modalServerPayload = null;
   let eventSource = null;
   let countdown = 4;
+
+  let simRunning = true;
+  let simElapsedSec = 0;
+  let simTickSeq = 0;
+  let simVotesByParty = {};
+  let simVotesByRaceAndParty = {};
+  let simVotesByLgaAndParty = {};
 
   function esc(v) {
     return String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -249,8 +270,194 @@
     }).join('');
   }
 
+  function getActiveLgaIds(payload) {
+    const rows = payload?.lga_breakdown || [];
+    const active = rows.filter((r) => Number(r.polling_units_reported || 0) > 0).map((r) => Number(r.lga_id));
+    if (active.length) return active;
+    return rows.length ? [Number(rows[0].lga_id)] : [1];
+  }
+
+  function addSimVote(code, amount) {
+    const race = currentElectionType !== 'all'
+      ? currentElectionType
+      : SIM_RACES[simTickSeq % SIM_RACES.length];
+    const activeLgas = getActiveLgaIds(serverBasePayload);
+    const lgaId = activeLgas[simTickSeq % activeLgas.length];
+    simTickSeq += 1;
+
+    simVotesByParty[code] = (simVotesByParty[code] || 0) + amount;
+    if (!simVotesByRaceAndParty[race]) simVotesByRaceAndParty[race] = {};
+    simVotesByRaceAndParty[race][code] = (simVotesByRaceAndParty[race][code] || 0) + amount;
+
+    const lgaKey = `${race}|${lgaId}`;
+    if (!simVotesByLgaAndParty[lgaKey]) simVotesByLgaAndParty[lgaKey] = {};
+    simVotesByLgaAndParty[lgaKey][code] = (simVotesByLgaAndParty[lgaKey][code] || 0) + amount;
+  }
+
+  function getSimDeltaForParty(code, electionType) {
+    if (!electionType || electionType === 'all') {
+      return Number(simVotesByParty[code] || 0);
+    }
+    return Number(simVotesByRaceAndParty[electionType]?.[code] || 0);
+  }
+
+  function getSimDeltaForLgaParty(lgaId, code, electionType) {
+    if (!electionType || electionType === 'all') {
+      return SIM_RACES.reduce(
+        (sum, r) => sum + Number(simVotesByLgaAndParty[`${r}|${lgaId}`]?.[code] || 0),
+        0
+      );
+    }
+    return Number(simVotesByLgaAndParty[`${electionType}|${lgaId}`]?.[code] || 0);
+  }
+
+  function buildMergedPayload(base) {
+    if (!base) return base;
+    let addedValid = 0;
+    const rawParties = (base.parties || []).map((p) => {
+      const delta = getSimDeltaForParty(p.code, currentElectionType);
+      addedValid += delta;
+      return { ...p, votes: Number(p.votes || 0) + delta };
+    });
+
+    const baseValid = Number(base.totals?.valid_votes || 0);
+    const totalValid = baseValid + addedValid;
+
+    rawParties.sort((a, b) => (b.votes - a.votes) || a.code.localeCompare(b.code));
+    const topVotes = rawParties[0]?.votes || 0;
+    const secondVotes = rawParties[1]?.votes || 0;
+
+    const parties = rawParties.map((p, idx) => ({
+      ...p,
+      share_pct: totalValid > 0 ? Number(((p.votes / totalValid) * 100).toFixed(1)) : 0,
+      is_leading: idx === 0 && topVotes > 0,
+      lead_margin: idx === 0 ? Math.max(0, p.votes - secondVotes) : 0,
+    }));
+
+    const accredited = Number(base.totals?.accredited_voters || 0);
+    const totals = {
+      ...(base.totals || {}),
+      valid_votes: totalValid,
+      turnout_pct: accredited > 0 ? Number(((totalValid / accredited) * 100).toFixed(1)) : 0,
+    };
+
+    const lga_breakdown = (base.lga_breakdown || []).map((row) => {
+      const rowParties = { ...(row.parties || {}) };
+      let rowAdded = 0;
+      LIVE_TICK_RULES.forEach((rule) => {
+        const d = getSimDeltaForLgaParty(row.lga_id, rule.code, currentElectionType);
+        rowParties[rule.code] = Number(rowParties[rule.code] || 0) + d;
+        rowAdded += d;
+      });
+      return {
+        ...row,
+        parties: rowParties,
+        valid_votes: Number(row.valid_votes || 0) + rowAdded,
+      };
+    });
+
+    return {
+      ...base,
+      parties,
+      totals,
+      lga_breakdown,
+    };
+  }
+
+  function buildMergedModalData(base) {
+    if (!base || !base.party) return base;
+    const partyCode = base.party.code;
+    const totalRaceDelta = LIVE_TICK_RULES.reduce(
+      (s, rule) => s + getSimDeltaForParty(rule.code, modalRaceFilter),
+      0
+    );
+    const partyDelta = getSimDeltaForParty(partyCode, modalRaceFilter);
+    const mergedPartyVotes = Number(base.party.votes || 0) + partyDelta;
+    const mergedValidVotes = Number(base.party.total_valid_votes || 0) + totalRaceDelta;
+    const leaderDelta = base.party.leader_code
+      ? getSimDeltaForParty(base.party.leader_code, modalRaceFilter)
+      : 0;
+    const nextMargin = base.party.is_leading
+      ? Number(base.party.margin_vs_top || 0) + partyDelta
+      : Number(base.party.margin_vs_top || 0) + (partyDelta - leaderDelta);
+
+    const by_election_type = (base.by_election_type || []).map((r) => {
+      const rPartyDelta = getSimDeltaForParty(partyCode, r.election_type);
+      const rValidDelta = LIVE_TICK_RULES.reduce(
+        (s, rule) => s + getSimDeltaForParty(rule.code, r.election_type),
+        0
+      );
+      const rLeaderDelta = r.leader_code ? getSimDeltaForParty(r.leader_code, r.election_type) : 0;
+      const pv = Number(r.party_votes || 0) + rPartyDelta;
+      const tv = Number(r.total_valid_votes || 0) + rValidDelta;
+      return {
+        ...r,
+        party_votes: pv,
+        total_valid_votes: tv,
+        share_pct: tv > 0 ? Number(((pv / tv) * 100).toFixed(1)) : 0,
+        margin_vs_top: r.is_leading
+          ? Number(r.margin_vs_top || 0) + rPartyDelta
+          : Number(r.margin_vs_top || 0) + (rPartyDelta - rLeaderDelta),
+      };
+    });
+
+    const lgaZoneDeltas = {};
+    const lga_breakdown = (base.lga_breakdown || []).map((row) => {
+      const pLgaDelta = getSimDeltaForLgaParty(row.lga_id, partyCode, modalRaceFilter);
+      const totLgaDelta = LIVE_TICK_RULES.reduce(
+        (s, rule) => s + getSimDeltaForLgaParty(row.lga_id, rule.code, modalRaceFilter),
+        0
+      );
+      if (!lgaZoneDeltas[row.zone]) lgaZoneDeltas[row.zone] = { party: 0, total: 0 };
+      lgaZoneDeltas[row.zone].party += pLgaDelta;
+      lgaZoneDeltas[row.zone].total += totLgaDelta;
+
+      const pv = Number(row.party_votes || 0) + pLgaDelta;
+      const tv = Number(row.total_valid_votes || 0) + totLgaDelta;
+      const lgaLeaderDelta = row.leading_party
+        ? getSimDeltaForLgaParty(row.lga_id, row.leading_party, modalRaceFilter)
+        : 0;
+      return {
+        ...row,
+        party_votes: pv,
+        total_valid_votes: tv,
+        share_pct: tv > 0 ? Number(((pv / tv) * 100).toFixed(1)) : 0,
+        margin_vs_top: row.is_leading
+          ? Number(row.margin_vs_top || 0) + pLgaDelta
+          : Number(row.margin_vs_top || 0) + (pLgaDelta - lgaLeaderDelta),
+      };
+    });
+
+    const senatorial_zones = (base.senatorial_zones || []).map((z) => {
+      const zd = lgaZoneDeltas[z.zone] || { party: 0, total: 0 };
+      const pv = Number(z.party_votes || 0) + zd.party;
+      const tv = Number(z.total_valid_votes || 0) + zd.total;
+      return {
+        ...z,
+        party_votes: pv,
+        total_valid_votes: tv,
+        share_pct: tv > 0 ? Number(((pv / tv) * 100).toFixed(1)) : 0,
+      };
+    });
+
+    return {
+      ...base,
+      party: {
+        ...base.party,
+        votes: mergedPartyVotes,
+        total_valid_votes: mergedValidVotes,
+        share_pct: mergedValidVotes > 0 ? Number(((mergedPartyVotes / mergedValidVotes) * 100).toFixed(1)) : 0,
+        margin_vs_top: nextMargin,
+      },
+      by_election_type,
+      senatorial_zones,
+      lga_breakdown,
+    };
+  }
+
   function renderPartyModal(d) {
     if (!d || !modalHeadEl || !modalBodyEl) return;
+    const prevSearchVal = document.getElementById('modal-lga-search')?.value || '';
     modalDetailsData = d;
     const p = d.party;
     const logoHtml = p.logo
@@ -379,8 +586,12 @@
       </div>
     `;
 
+    const modalSearchEl = document.getElementById('modal-lga-search');
+    if (modalSearchEl && prevSearchVal) {
+      modalSearchEl.value = prevSearchVal;
+    }
     renderModalLgaRows(d.lga_breakdown);
-    document.getElementById('modal-lga-search')?.addEventListener('input', () => {
+    modalSearchEl?.addEventListener('input', () => {
       if (modalDetailsData?.lga_breakdown) renderModalLgaRows(modalDetailsData.lga_breakdown);
     });
     modalBodyEl.querySelectorAll('[data-modal-race]').forEach((btn) => {
@@ -389,6 +600,13 @@
         loadModalPartyDetails();
       });
     });
+  }
+
+  function renderMergedModalIfOpen() {
+    if (!modalPartyCode || !modalServerPayload) return;
+    const activeSearch = document.getElementById('modal-lga-search');
+    if (activeSearch && document.activeElement === activeSearch) return;
+    renderPartyModal(buildMergedModalData(modalServerPayload));
   }
 
   async function loadModalPartyDetails() {
@@ -400,13 +618,15 @@
       });
       if (!res.ok) return;
       const body = await res.json();
-      renderPartyModal(body.data);
+      modalServerPayload = body.data;
+      renderPartyModal(buildMergedModalData(modalServerPayload));
     } catch (_) {}
   }
 
   async function openPartyModal(partyCode) {
     modalPartyCode = String(partyCode || '').toUpperCase();
     modalRaceFilter = currentElectionType || 'all';
+    modalServerPayload = null;
     if (modalHeadEl) modalHeadEl.innerHTML = `<div style="font-size:18px;font-weight:800;">Loading ${esc(modalPartyCode)} election details...</div>`;
     if (modalBodyEl) modalBodyEl.innerHTML = '<div style="padding:20px;color:#CBD5E1;">Fetching Presidential, Governorship, Senatorial, House of Reps, State Assembly &amp; 27-LGA breakdown...</div>';
     if (modalBackdropEl) modalBackdropEl.classList.add('open');
@@ -421,13 +641,19 @@
     if (e.key === 'Escape' && modalPartyCode) closePartyModal();
   });
 
-  function applyTallyPayload(data) {
+  function renderScoreboard(data) {
     if (!data) return;
     lastPayload = data;
     renderParties(data.parties);
     renderMacro(data.totals);
     renderLgaTable(data.lga_breakdown);
     renderFeed(data.recent_feed);
+  }
+
+  function applyTallyPayload(data) {
+    if (!data) return;
+    serverBasePayload = data;
+    renderScoreboard(buildMergedPayload(serverBasePayload));
     if (lastUpdatedEl) {
       lastUpdatedEl.textContent = `Updated ${data.server_time_wat || formatWatClock()}`;
     }
@@ -436,6 +662,17 @@
     }
     countdown = 4;
   }
+
+  function updateSimToggleUi() {
+    if (!simToggleEl) return;
+    simToggleEl.textContent = simRunning ? 'Live Counter: ON' : 'Live Counter: PAUSED';
+    simToggleEl.classList.toggle('active', simRunning);
+  }
+
+  simToggleEl?.addEventListener('click', () => {
+    simRunning = !simRunning;
+    updateSimToggleUi();
+  });
 
   async function fetchSnapshot() {
     try {
@@ -478,9 +715,29 @@
     if (lastPayload?.lga_breakdown) renderLgaTable(lastPayload.lga_breakdown);
   });
 
+  updateSimToggleUi();
   if (clockEl) clockEl.textContent = formatWatClock();
   window.setInterval(() => {
     if (clockEl) clockEl.textContent = formatWatClock();
+
+    if (simRunning && serverBasePayload) {
+      simElapsedSec += 1;
+      let anyTicked = false;
+      LIVE_TICK_RULES.forEach((rule) => {
+        if (simElapsedSec % rule.everySec === 0) {
+          addSimVote(rule.code, rule.amount);
+          anyTicked = true;
+        }
+      });
+      if (anyTicked) {
+        renderScoreboard(buildMergedPayload(serverBasePayload));
+        if (lastUpdatedEl) {
+          lastUpdatedEl.textContent = `Updated ${formatWatClock()}`;
+        }
+        renderMergedModalIfOpen();
+      }
+    }
+
     countdown -= 1;
     if (countdown <= 0) {
       countdown = 4;

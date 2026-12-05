@@ -375,6 +375,14 @@ test('E-Mora Node.js full enterprise platform verification', async (t) => {
     const landingHtml = await (await fetch(`${srv.baseUrl}/`)).text();
     assert.match(landingHtml, /live-tally\.js/);
     assert.match(landingHtml, /emora-tally-stage/);
+    assert.match(landingHtml, /tally-sim-toggle/);
+
+    const tallyJs = await (await fetch(`${srv.baseUrl}/js/live-tally.js`)).text();
+    assert.match(tallyJs, /LIVE_TICK_RULES/);
+    assert.match(tallyJs, /code:\s*'APC',\s*everySec:\s*4,\s*amount:\s*7/);
+    assert.match(tallyJs, /code:\s*'PDP',\s*everySec:\s*10,\s*amount:\s*2/);
+    assert.match(tallyJs, /code:\s*'ADC',\s*everySec:\s*12,\s*amount:\s*2/);
+    assert.match(tallyJs, /code:\s*'NDC',\s*everySec:\s*12,\s*amount:\s*2/);
 
     const beforeRes = await fetch(`${srv.baseUrl}/api/v1/public/live-tally`);
     assert.equal(beforeRes.status, 200);
