@@ -9,7 +9,7 @@ Developed by **SecureNet Infrastructure Consult Limited**
 ## Architecture & Visual Design
 
 - **Backend & Control Room (`server/`):** **Node.js (v26)** + **Express 5** + built-in **`node:sqlite`** (`WAL` mode), SHA-256 hash-chained `audit_logs`, `crypto.scrypt` password hashing, and 12-role geo-scoped RBAC.
-- **Visual System & Typography:** **Canva Sans** typography paired with the **APC Civic Logo Palette** (`#3BA656` Green, `#FFFFFF` White, `#5DC4E7` Sky Blue, `#E62B34` Red, `#885623` Accent).
+- **Visual System & Typography:** **Inter, Roboto, Lora, and Playfair Display** typography paired with the **APC Civic Logo Palette** (`#3BA656` Green, `#FFFFFF` White, `#5DC4E7` Sky Blue, `#E62B34` Red, `#885623` Accent).
 - **Geography (`JG` — Jigawa State):** All **27 official LGAs**, **287 wards**, and **4,509 polling units** plotted on Leaflet + MarkerCluster with blinking dot beacons and role-tiered coordinate protection (`exact`, `ward_centroid`, `lga_aggregate`, `none`).
 - **Polling Agent Emergency SOS & Beep Alarm:** Direct field SOS triggers from `/emergency` and Flutter mobile (`/api/v1/emergency-alerts`) sound a loud multi-pulse **Web Audio API emergency siren/beep** across `/admin` until acknowledged.
 - **Shared Polling Agents Group Chat Forum:** Embedded WhatsApp-style group chat across `/forum`, `/emergency`, `/admin/polling-agents-forum`, and Flutter mobile connecting all authorised agents across all 27 LGAs.

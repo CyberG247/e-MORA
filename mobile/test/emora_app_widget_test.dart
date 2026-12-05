@@ -6,6 +6,7 @@ import 'package:emora_field/services/emora_api_client.dart';
 import 'package:emora_field/services/offline_queue_repository.dart';
 import 'package:emora_field/services/secure_key_store.dart';
 import 'package:emora_field/state/app_controller.dart';
+import 'package:emora_field/theme/emora_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -603,5 +604,25 @@ void main() {
     expect(summary?.resultsSynced, 1);
     expect(controller.resultSubmissions.first.syncState, SyncState.synced);
     expect(controller.pendingQueueCount, 0);
+  });
+
+  test('E-Mora theme and typography use Inter, Roboto, Lora, and Playfair Display', () {
+    final theme = EmoraTheme.light();
+    expect(EmoraTypography.uiFamily, 'Inter');
+    expect(EmoraTypography.dataFamily, 'Roboto');
+    expect(EmoraTypography.editorialFamily, 'Lora');
+    expect(EmoraTypography.displayFamily, 'Playfair Display');
+
+    expect(theme.textTheme.headlineLarge?.fontFamily, 'Playfair Display');
+    expect(theme.textTheme.titleLarge?.fontFamily, 'Playfair Display');
+    expect(theme.textTheme.bodyLarge?.fontFamily, 'Lora');
+    expect(theme.textTheme.titleMedium?.fontFamily, 'Lora');
+    expect(theme.textTheme.bodyMedium?.fontFamily, 'Inter');
+    expect(theme.textTheme.labelLarge?.fontFamily, 'Inter');
+    expect(theme.textTheme.bodySmall?.fontFamily, 'Roboto');
+    expect(theme.textTheme.labelSmall?.fontFamily, 'Roboto');
+
+    expect(theme.appBarTheme.titleTextStyle?.fontFamily, 'Playfair Display');
+    expect(theme.textTheme.bodyMedium?.fontFamily, isNot('Canva Sans'));
   });
 }

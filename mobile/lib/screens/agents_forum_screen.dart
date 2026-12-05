@@ -111,21 +111,21 @@ class _AgentsForumScreenState extends State<AgentsForumScreen> {
                   ),
                 ),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Jigawa Polling Agents Forum',
-                        style: TextStyle(
+                        style: EmoraTypography.display(
                           fontWeight: FontWeight.w800,
-                          fontSize: 14,
-                          color: Color(0xFF111B21),
+                          fontSize: 15,
+                          color: const Color(0xFF111B21),
                         ),
                       ),
                       Text(
                         'Online • Shared 27 LGAs Group Chat',
-                        style: TextStyle(
+                        style: EmoraTypography.editorial(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: EmoraPalette.primaryGreen,
@@ -306,7 +306,11 @@ class _AgentsForumScreenState extends State<AgentsForumScreen> {
               if (m.replyToExcerpt != null) _replyBox(m),
               Text(
                 m.body,
-                style: const TextStyle(fontSize: 13.5, color: Color(0xFF111B21)),
+                style: EmoraTypography.editorial(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w400,
+                  color: const Color(0xFF111B21),
+                ),
               ),
               const SizedBox(height: 2),
               Row(
@@ -315,7 +319,11 @@ class _AgentsForumScreenState extends State<AgentsForumScreen> {
                 children: [
                   Text(
                     m.timeLabel,
-                    style: const TextStyle(fontSize: 10.5, color: Color(0xFF667781)),
+                    style: EmoraTypography.data(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w500,
+                      color: const Color(0xFF667781),
+                    ),
                   ),
                   const SizedBox(width: 3),
                   const Icon(Icons.done_all, size: 14, color: Color(0xFF0284C7)),
@@ -392,14 +400,22 @@ class _AgentsForumScreenState extends State<AgentsForumScreen> {
                     const SizedBox(height: 2),
                     Text(
                       m.body,
-                      style: const TextStyle(fontSize: 13.5, color: Color(0xFF111B21)),
+                      style: EmoraTypography.editorial(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w400,
+                        color: const Color(0xFF111B21),
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Align(
                       alignment: Alignment.bottomRight,
                       child: Text(
                         m.timeLabel,
-                        style: const TextStyle(fontSize: 10.5, color: Color(0xFF667781)),
+                        style: EmoraTypography.data(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w500,
+                          color: const Color(0xFF667781),
+                        ),
                       ),
                     ),
                   ],

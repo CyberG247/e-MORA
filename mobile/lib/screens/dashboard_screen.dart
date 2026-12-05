@@ -60,9 +60,9 @@ class DashboardScreen extends StatelessWidget {
                       children: [
                         Text(
                           'Welcome, ${controller.session?.name ?? 'Field Observer'}',
-                          style: const TextStyle(
+                          style: EmoraTypography.display(
                             color: EmoraPalette.crispWhite,
-                            fontSize: 17,
+                            fontSize: 18,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -71,8 +71,8 @@ class DashboardScreen extends StatelessWidget {
                           assignment != null
                               ? '${assignment.observerCode} • ${assignment.lgaName} / ${assignment.wardName}'
                               : 'Assigned Jigawa Sector Active',
-                          style: const TextStyle(
-                            color: Color(0xFFECF9F0),
+                          style: EmoraTypography.editorial(
+                            color: const Color(0xFFECF9F0),
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
@@ -92,21 +92,21 @@ class DashboardScreen extends StatelessWidget {
                     visualDensity: VisualDensity.compact,
                     label: Text(
                       controller.isOnline ? 'Online' : 'Offline Mode',
-                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                      style: EmoraTypography.ui(fontSize: 11.5, fontWeight: FontWeight.w700),
                     ),
                   ),
                   Chip(
                     visualDensity: VisualDensity.compact,
                     label: Text(
                       'Queued: ${controller.pendingQueueCount}',
-                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                      style: EmoraTypography.data(fontSize: 11.5, fontWeight: FontWeight.w700),
                     ),
                   ),
                   Chip(
                     visualDensity: VisualDensity.compact,
                     label: Text(
                       'Checklist: ${controller.completedChecklistCount}/${controller.checklistItems.length}',
-                      style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                      style: EmoraTypography.data(fontSize: 11.5, fontWeight: FontWeight.w700),
                     ),
                   ),
                   TextButton.icon(

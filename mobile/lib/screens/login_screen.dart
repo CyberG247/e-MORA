@@ -83,23 +83,23 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                           const SizedBox(width: 14),
-                          const Expanded(
+                          Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   'E-Mora Field',
-                                  style: TextStyle(
+                                  style: EmoraTypography.display(
                                     color: EmoraPalette.crispWhite,
                                     fontSize: 23,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
-                                SizedBox(height: 2),
+                                const SizedBox(height: 2),
                                 Text(
                                   'Jigawa State APC Polling Agent Console',
-                                  style: TextStyle(
-                                    color: Color(0xFFECF9F0),
+                                  style: EmoraTypography.editorial(
+                                    color: const Color(0xFFECF9F0),
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -117,17 +117,18 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            const Row(
+                            Row(
                               children: [
-                                Icon(Icons.verified_user,
+                                const Icon(Icons.verified_user,
                                     color: EmoraPalette.primaryGreen, size: 18),
-                                SizedBox(width: 8),
+                                const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
                                     'Device Security: Encrypted Offline Vault Ready (AES-256)',
-                                    style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600),
+                                    style: EmoraTypography.editorial(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
                                   ),
                                 ),
                               ],

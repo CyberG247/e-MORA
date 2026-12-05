@@ -92,12 +92,12 @@ class _SubmitResultScreenState extends State<SubmitResultScreen> {
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: EmoraPalette.skyBlueDeep),
           ),
-          child: const Text(
+          child: Text(
             'INTERNAL FORM EC8A LOGGING (NON-OFFICIAL): Party agent figures never alter or certify INEC official results. Conflicting peer submissions automatically flag for Control Room human review.',
-            style: TextStyle(
+            style: EmoraTypography.editorial(
               fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF0C6382),
+              fontWeight: FontWeight.w600,
+              color: const Color(0xFF0C6382),
             ),
           ),
         ),
@@ -110,9 +110,9 @@ class _SubmitResultScreenState extends State<SubmitResultScreen> {
               children: [
                 Text(
                   'Unit: ${assignment?.pollingUnitName ?? 'Assigned Polling Unit'}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13,
+                  style: EmoraTypography.display(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 15,
                     color: EmoraPalette.deepForest,
                   ),
                 ),
@@ -222,7 +222,7 @@ class _SubmitResultScreenState extends State<SubmitResultScreen> {
                     _overVoting
                         ? 'WARNING: Total Valid Votes ($_totalValid) exceeds Accredited Voters (${_intVal(_accreditedCtrl)}).'
                         : 'Calculated Total Valid Votes Observed: $_totalValid',
-                    style: TextStyle(
+                    style: EmoraTypography.data(
                       fontWeight: FontWeight.w800,
                       fontSize: 12.5,
                       color: _overVoting
@@ -247,9 +247,9 @@ class _SubmitResultScreenState extends State<SubmitResultScreen> {
         ),
         if (submissions.isNotEmpty) ...[
           const SizedBox(height: 12),
-          const Text(
+          Text(
             'My Submitted Result Sheets',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+            style: EmoraTypography.display(fontWeight: FontWeight.w700, fontSize: 16),
           ),
           const SizedBox(height: 6),
           ...submissions.map((s) => Card(
@@ -262,13 +262,13 @@ class _SubmitResultScreenState extends State<SubmitResultScreen> {
                   ),
                   title: Text(
                     '${s.electionType.toUpperCase()} • Valid: ${s.totalValidVotes} (APC ${s.apcVotes})',
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                    style: EmoraTypography.data(fontWeight: FontWeight.w700, fontSize: 13),
                   ),
                   subtitle: Text(
                     s.discrepancyFlag
                         ? (s.discrepancyNotes ?? 'Discrepancy flagged for human review')
                         : 'Accredited: ${s.accreditedVotersObserved} • Status: ${s.syncState.name.toUpperCase()}',
-                    style: const TextStyle(fontSize: 11.5),
+                    style: EmoraTypography.editorial(fontSize: 11.5),
                   ),
                 ),
               )),
@@ -286,6 +286,7 @@ class _SubmitResultScreenState extends State<SubmitResultScreen> {
       key: key,
       controller: controller,
       keyboardType: TextInputType.number,
+      style: EmoraTypography.data(fontSize: 14.5, fontWeight: FontWeight.w700),
       onChanged: (_) => setState(() {}),
       decoration: InputDecoration(
         labelText: label,

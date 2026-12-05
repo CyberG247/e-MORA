@@ -12,6 +12,77 @@ class EmoraPalette {
   static const Color criticalCrimson = Color(0xFFE62B34);
 }
 
+class EmoraTypography {
+  static const String uiFamily = 'Inter';
+  static const String dataFamily = 'Roboto';
+  static const String editorialFamily = 'Lora';
+  static const String displayFamily = 'Playfair Display';
+
+  static TextStyle display({
+    double? fontSize,
+    FontWeight fontWeight = FontWeight.w700,
+    Color? color,
+    double? height,
+  }) {
+    return TextStyle(
+      fontFamily: displayFamily,
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      color: color,
+      height: height,
+      letterSpacing: -0.2,
+    );
+  }
+
+  static TextStyle editorial({
+    double? fontSize,
+    FontWeight fontWeight = FontWeight.w500,
+    FontStyle fontStyle = FontStyle.normal,
+    Color? color,
+    double? height,
+  }) {
+    return TextStyle(
+      fontFamily: editorialFamily,
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      fontStyle: fontStyle,
+      color: color,
+      height: height,
+    );
+  }
+
+  static TextStyle ui({
+    double? fontSize,
+    FontWeight fontWeight = FontWeight.w600,
+    Color? color,
+    double? height,
+  }) {
+    return TextStyle(
+      fontFamily: uiFamily,
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      color: color,
+      height: height,
+    );
+  }
+
+  static TextStyle data({
+    double? fontSize,
+    FontWeight fontWeight = FontWeight.w700,
+    Color? color,
+    double? height,
+  }) {
+    return TextStyle(
+      fontFamily: dataFamily,
+      fontSize: fontSize,
+      fontWeight: fontWeight,
+      color: color,
+      height: height,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+  }
+}
+
 class EmoraTheme {
   static ThemeData light() {
     final scheme = ColorScheme.fromSeed(
@@ -23,21 +94,51 @@ class EmoraTheme {
       brightness: Brightness.light,
     );
 
+    final textTheme = TextTheme(
+      displayLarge: EmoraTypography.display(fontSize: 34, fontWeight: FontWeight.w800, color: EmoraPalette.darkCommand),
+      displayMedium: EmoraTypography.display(fontSize: 28, fontWeight: FontWeight.w800, color: EmoraPalette.darkCommand),
+      displaySmall: EmoraTypography.display(fontSize: 24, fontWeight: FontWeight.w700, color: EmoraPalette.darkCommand),
+      headlineLarge: EmoraTypography.display(fontSize: 22, fontWeight: FontWeight.w700, color: EmoraPalette.darkCommand),
+      headlineMedium: EmoraTypography.display(fontSize: 20, fontWeight: FontWeight.w700, color: EmoraPalette.darkCommand),
+      headlineSmall: EmoraTypography.display(fontSize: 18, fontWeight: FontWeight.w700, color: EmoraPalette.darkCommand),
+      titleLarge: EmoraTypography.display(fontSize: 17, fontWeight: FontWeight.w700, color: EmoraPalette.darkCommand),
+      titleMedium: EmoraTypography.editorial(fontSize: 15, fontWeight: FontWeight.w600, color: EmoraPalette.darkCommand),
+      titleSmall: EmoraTypography.ui(fontSize: 13.5, fontWeight: FontWeight.w700, color: EmoraPalette.darkCommand),
+      bodyLarge: EmoraTypography.editorial(fontSize: 14.5, fontWeight: FontWeight.w400, color: EmoraPalette.darkCommand),
+      bodyMedium: EmoraTypography.ui(fontSize: 13.5, fontWeight: FontWeight.w400, color: EmoraPalette.darkCommand),
+      bodySmall: EmoraTypography.data(fontSize: 12, fontWeight: FontWeight.w500, color: const Color(0xFF475569)),
+      labelLarge: EmoraTypography.ui(fontSize: 13.5, fontWeight: FontWeight.w700, color: EmoraPalette.darkCommand),
+      labelMedium: EmoraTypography.ui(fontSize: 12, fontWeight: FontWeight.w600, color: EmoraPalette.darkCommand),
+      labelSmall: EmoraTypography.data(fontSize: 11, fontWeight: FontWeight.w600, color: const Color(0xFF475569)),
+    );
+
     return ThemeData(
       useMaterial3: true,
-      fontFamily: 'Canva Sans',
+      fontFamily: EmoraTypography.uiFamily,
+      fontFamilyFallback: const [
+        EmoraTypography.dataFamily,
+        EmoraTypography.editorialFamily,
+        EmoraTypography.displayFamily,
+      ],
+      textTheme: textTheme,
       colorScheme: scheme,
       scaffoldBackgroundColor: EmoraPalette.warmNeutral,
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: EmoraPalette.primaryGreen,
         foregroundColor: EmoraPalette.crispWhite,
         elevation: 0,
+        titleTextStyle: EmoraTypography.display(
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          color: EmoraPalette.crispWhite,
+        ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: EmoraPalette.primaryGreen,
           foregroundColor: EmoraPalette.crispWhite,
           minimumSize: const Size(double.infinity, 48),
+          textStyle: EmoraTypography.ui(fontSize: 13.5, fontWeight: FontWeight.w700),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ),
       ),
@@ -72,10 +173,10 @@ class NonOfficialBanner extends StatelessWidget {
           width: double.infinity,
           color: EmoraPalette.criticalCrimson,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: const Text(
+          child: Text(
             'E-Mora • Internal Party Observation — Non-Official Data (Not Affiliated with INEC)',
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: EmoraTypography.editorial(
               color: EmoraPalette.crispWhite,
               fontSize: 11,
               fontWeight: FontWeight.w700,

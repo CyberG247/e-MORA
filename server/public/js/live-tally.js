@@ -477,12 +477,12 @@
         ${logoHtml}
         <div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <span style="font-size:21px;font-weight:900;color:#FFFFFF;">${esc(p.code)} — ${esc(p.name)}</span>
+            <span class="emora-party-modal-title">${esc(p.code)} — ${esc(p.name)}</span>
             ${statusBadge}
           </div>
-          <div style="font-size:12px;color:#CBD5E1;margin-top:3px;">
+          <div class="emora-editorial" style="font-size:12px;color:#CBD5E1;margin-top:3px;">
             Viewing: <strong style="color:#5DC4E7;">${esc(activeRaceLabel)}</strong> &bull;
-            ${Number(p.votes || 0).toLocaleString()} votes (<strong>${p.share_pct}%</strong> of ${Number(p.total_valid_votes || 0).toLocaleString()} valid) &bull;
+            <span class="emora-data-num">${Number(p.votes || 0).toLocaleString()}</span> votes (<strong>${p.share_pct}%</strong> of <span class="emora-data-num">${Number(p.total_valid_votes || 0).toLocaleString()}</span> valid) &bull;
             Leading in <strong>${p.lgas_led} / ${p.total_lgas}</strong> LGAs &bull;
             Turnout <strong>${p.turnout_pct}%</strong> &bull;
             <span style="color:#FCA5A5;">Non-Official Internal Tally</span>
@@ -509,8 +509,8 @@
                 <strong style="font-size:13px;color:#FFFFFF;">${esc(r.label)}</strong>
                 <span class="apc-pill ${r.is_leading ? 'apc-pill-green' : 'apc-pill-blue'}" style="font-size:9.5px;padding:2px 6px;">${r.is_leading ? 'LEADING' : `#${r.rank}`}</span>
               </div>
-              <div style="font-size:10.5px;color:#94A3B8;margin-bottom:6px;">${esc(r.scope)}</div>
-              <div style="font-size:20px;font-weight:900;color:#6EE7B7;font-variant-numeric:tabular-nums;">${Number(r.party_votes || 0).toLocaleString()}</div>
+              <div class="emora-editorial" style="font-size:10.5px;color:#94A3B8;margin-bottom:6px;">${esc(r.scope)}</div>
+              <div class="emora-data-num" style="font-size:20px;font-weight:900;color:#6EE7B7;font-variant-numeric:tabular-nums;">${Number(r.party_votes || 0).toLocaleString()}</div>
               <div style="font-size:11px;color:#CBD5E1;margin-top:2px;">
                 Share: <strong>${r.share_pct}%</strong> of ${Number(r.total_valid_votes || 0).toLocaleString()} &bull; LGAs Led: <strong>${r.lgas_led}</strong>
               </div>
@@ -527,8 +527,8 @@
         <div class="emora-zone-grid">
           ${d.senatorial_zones.map((z) => `
             <div class="emora-zone-card">
-              <div style="font-size:13px;font-weight:800;color:#5DC4E7;margin-bottom:4px;">${esc(z.zone)}</div>
-              <div style="font-size:20px;font-weight:900;color:#FFFFFF;font-variant-numeric:tabular-nums;">${Number(z.party_votes || 0).toLocaleString()} <span style="font-size:12px;color:#86EFAC;">(${z.share_pct}%)</span></div>
+              <div class="emora-display" style="font-size:13.5px;font-weight:800;color:#5DC4E7;margin-bottom:4px;">${esc(z.zone)}</div>
+              <div class="emora-data-num" style="font-size:20px;font-weight:900;color:#FFFFFF;font-variant-numeric:tabular-nums;">${Number(z.party_votes || 0).toLocaleString()} <span style="font-size:12px;color:#86EFAC;">(${z.share_pct}%)</span></div>
               <div style="font-size:11.5px;color:#CBD5E1;margin-top:4px;">
                 LGAs Reporting: <strong>${z.lgas_reporting} / ${z.total_lgas}</strong> &bull; LGAs Led: <strong>${z.lgas_led}</strong>
               </div>

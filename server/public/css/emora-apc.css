@@ -1,4 +1,118 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..800;1,9..40,400..700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/Inter-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/Inter-Medium.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/Inter-SemiBold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/Inter-Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/Inter-ExtraBold.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/Roboto-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/Roboto-Medium.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/Roboto-Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Roboto';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url('/fonts/Roboto-Black.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/Lora-Regular.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/Lora-Italic.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/Lora-SemiBold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Lora';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/Lora-Bold.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/PlayfairDisplay-SemiBold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/PlayfairDisplay-Bold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Playfair Display';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/PlayfairDisplay-ExtraBold.ttf') format('truetype');
+}
 
 :root {
   --apc-green: #3BA656;
@@ -17,7 +131,11 @@
   --apc-ink: #111827;
   --apc-muted: #526071;
   --apc-border: #E2E8F0;
-  --font-sans: 'Canva Sans', 'Plus Jakarta Sans', 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-data: 'Roboto', 'Inter', sans-serif;
+  --font-editorial: 'Lora', Georgia, serif;
+  --font-display: 'Playfair Display', 'Lora', Georgia, serif;
+  --font-sans: var(--font-ui);
 }
 
 * {
@@ -27,14 +145,42 @@
 html, body {
   margin: 0;
   padding: 0;
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
   background: var(--apc-canvas);
   color: var(--apc-ink);
   -webkit-font-smoothing: antialiased;
 }
 
 button, input, select, textarea {
-  font-family: var(--font-sans);
+  font-family: var(--font-ui);
+}
+
+/* Typographic Role Utility & Semantic Hierarchy */
+h1, h2, .apc-brand-title, .emora-party-code, .emora-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+h3, h4, .apc-btn, .apc-pill, .cr-nav-btn,
+.emora-etype-btn, .emora-topic-pill, .emora-forum-fab,
+.emora-gm-chip, .emora-live-badge, .emora-sync-pill,
+.emora-delta-pop, .emora-card-cta, .emora-macro-label,
+table.apc-table th, .emora-dark-table th, .emora-dot-tt-title {
+  font-family: var(--font-ui);
+}
+
+.emora-disclaimer, .apc-brand-sub, .emora-party-name,
+.emora-wa-bubble, .emora-dot-tt-desc, .emora-tally-stage p,
+.mod-card p, .emora-editorial {
+  font-family: var(--font-editorial);
+}
+
+.emora-digit-tile, .emora-digit-sep, .emora-wat-clock,
+.emora-macro-val, .kpi-val, .emora-dark-table td,
+table.apc-table td, .emora-gm-coords, .emora-mobile-statusbar,
+.emora-wa-meta-row, .emora-data-num {
+  font-family: var(--font-data);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Signature APC Tri-Color + Crimson Ribbon */
@@ -961,7 +1107,7 @@ table.apc-table td {
   background: #0F172A;
   border: 1px solid rgba(148, 163, 184, 0.28);
   color: #5DC4E7;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-data);
   font-size: 13px;
   font-weight: 800;
   padding: 5px 12px;
@@ -1092,7 +1238,7 @@ table.apc-table td {
   border: 1px solid rgba(148, 163, 184, 0.3);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 3px 6px rgba(0, 0, 0, 0.45);
   color: #FFFFFF;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-data);
   font-size: 18.5px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
@@ -1271,6 +1417,14 @@ table.apc-table td {
   justify-content: space-between;
   align-items: flex-start;
   gap: 12px;
+}
+
+.emora-party-modal-title {
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 800;
+  color: #FFFFFF;
+  letter-spacing: -0.01em;
 }
 
 .emora-party-modal-body {

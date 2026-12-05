@@ -88,21 +88,24 @@ class _EmergencySosScreenState extends State<EmergencySosScreen> {
             borderRadius: BorderRadius.circular(10),
             border: Border.all(color: EmoraPalette.criticalCrimson, width: 1.5),
           ),
-          child: const Column(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'LIFE SAFETY NOTICE',
-                style: TextStyle(
+                style: EmoraTypography.display(
                   color: EmoraPalette.criticalCrimson,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14,
                 ),
               ),
-              SizedBox(height: 4),
+              const SizedBox(height: 4),
               Text(
                 'Relocate to safety first and dial Nigeria Emergency 112 / Police if threatened. Triggering this SOS sounds a live priority alarm in the E-Mora Control Room.',
-                style: TextStyle(fontSize: 12, color: Color(0xFF7F1D1D)),
+                style: EmoraTypography.editorial(
+                  fontSize: 12,
+                  color: const Color(0xFF7F1D1D),
+                ),
               ),
             ],
           ),
@@ -118,9 +121,9 @@ class _EmergencySosScreenState extends State<EmergencySosScreen> {
             ),
           ),
         const SizedBox(height: 12),
-        const Text(
+        Text(
           'Select Emergency Type',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+          style: EmoraTypography.display(fontWeight: FontWeight.w700, fontSize: 16),
         ),
         const SizedBox(height: 8),
         Wrap(

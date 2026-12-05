@@ -48,7 +48,7 @@ test('E-Mora Node.js full enterprise platform verification', async (t) => {
   const srv = await startTestServer();
   t.after(() => srv.close());
 
-  await t.test('1. Health endpoint, Jigawa 27 LGAs / 287 Wards / 4,509 PUs, Canva Sans & APC palette HTML', async () => {
+  await t.test('1. Health endpoint, Jigawa 27 LGAs / 287 Wards / 4,509 PUs, Inter/Roboto/Lora/Playfair Display & APC palette HTML', async () => {
     const h = await fetch(`${srv.baseUrl}/api/v1/health`);
     assert.equal(h.status, 200);
     const hJson = await h.json();
@@ -61,8 +61,25 @@ test('E-Mora Node.js full enterprise platform verification', async (t) => {
     }
 
     const css = await (await fetch(`${srv.baseUrl}/css/emora-apc.css`)).text();
-    assert.match(css, /Canva Sans/);
+    assert.doesNotMatch(css, /Canva Sans/);
+    assert.match(css, /@font-face/);
+    assert.match(css, /'Playfair Display'/);
+    assert.match(css, /'Lora'/);
+    assert.match(css, /'Inter'/);
+    assert.match(css, /'Roboto'/);
     assert.match(css, /#3BA656/);
+
+    for (const fontFile of [
+      '/fonts/Inter-Regular.ttf',
+      '/fonts/Roboto-Bold.ttf',
+      '/fonts/Lora-Regular.ttf',
+      '/fonts/PlayfairDisplay-Bold.ttf',
+    ]) {
+      const fr = await fetch(`${srv.baseUrl}${fontFile}`);
+      assert.equal(fr.status, 200, `${fontFile} must return 200`);
+      const buf = Buffer.from(await fr.arrayBuffer());
+      assert.ok(buf.length > 10000, `${fontFile} must be non-empty TTF`);
+    }
     assert.match(css, /#5DC4E7/);
     assert.match(css, /#E62B34/);
     assert.match(css, /\.emora-forum-fab/);

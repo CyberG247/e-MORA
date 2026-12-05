@@ -135,17 +135,20 @@ class _FieldShellState extends State<_FieldShell> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'E-Mora APC Field',
-                    style: TextStyle(
+                    style: EmoraTypography.display(
                       color: EmoraPalette.crispWhite,
                       fontSize: 20,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const Text(
+                  Text(
                     'Jigawa State • Non-Official Observation',
-                    style: TextStyle(color: Color(0xFFECF9F0), fontSize: 12),
+                    style: EmoraTypography.editorial(
+                      color: const Color(0xFFECF9F0),
+                      fontSize: 12,
+                    ),
                   ),
                 ],
               ),
