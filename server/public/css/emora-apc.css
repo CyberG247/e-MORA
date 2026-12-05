@@ -1022,6 +1022,26 @@ table.apc-table td {
   backdrop-filter: blur(8px);
   box-shadow: 0 10px 26px rgba(2, 6, 23, 0.42);
   overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.emora-party-card:hover,
+.emora-party-card:focus-visible {
+  transform: translateY(-3px);
+  border-color: #5DC4E7;
+  box-shadow: 0 14px 32px rgba(30, 159, 208, 0.25);
+  outline: none;
+}
+
+.emora-card-cta {
+  margin-top: 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #5DC4E7;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .emora-party-card.is-leading {
@@ -1210,4 +1230,108 @@ table.apc-table td {
 
 .emora-feed-item.is-new {
   animation: emora-feed-flash 1.4s ease-out;
+}
+
+/* Party Full Election Details Modal */
+.emora-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9992;
+  background: rgba(2, 6, 23, 0.78);
+  backdrop-filter: blur(6px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.emora-modal-backdrop.open {
+  display: flex;
+}
+
+.emora-party-modal {
+  width: 100%;
+  max-width: 1080px;
+  max-height: 90vh;
+  background: linear-gradient(160deg, #091722 0%, #0F172A 100%);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 20px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.emora-party-modal-head {
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(15, 23, 42, 0.92);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.emora-party-modal-body {
+  padding: 18px 20px 26px;
+  overflow-y: auto;
+  display: grid;
+  gap: 18px;
+}
+
+.emora-modal-close {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.emora-race-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+}
+
+.emora-race-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  padding: 12px;
+  text-align: left;
+  color: #FFFFFF;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.emora-race-card:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: #5DC4E7;
+}
+
+.emora-race-card.active {
+  background: rgba(59, 166, 86, 0.22);
+  border-color: #3BA656;
+}
+
+.emora-zone-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.emora-zone-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 12px 14px;
 }

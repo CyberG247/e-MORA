@@ -419,5 +419,25 @@ test('E-Mora Node.js full enterprise platform verification', async (t) => {
     assert.equal(apcAfter, apcBefore + 250);
     assert.ok(after.recent_feed.length >= 1);
     assert.equal(after.recent_feed[0].parties.APC, 250);
+
+    // Full party election details across all 5 races, 3 senatorial zones, and 27 LGAs
+    const detRes = await fetch(`${srv.baseUrl}/api/v1/public/live-tally/party/APC`);
+    assert.equal(detRes.status, 200);
+    const det = (await detRes.json()).data;
+    assert.equal(det.party.code, 'APC');
+    assert.equal(det.party.votes, apcBefore + 250);
+    assert.equal(det.by_election_type.length, 5);
+    assert.equal(det.senatorial_zones.length, 3);
+    assert.equal(det.lga_breakdown.length, 27);
+    assert.ok(det.by_election_type.every((r) => r.party_votes > 0));
+    const sumRaces = det.by_election_type.reduce((acc, r) => acc + r.party_votes, 0);
+    assert.equal(sumRaces, det.party.votes);
+
+    const adcPres = await fetch(`${srv.baseUrl}/api/v1/public/live-tally/party/ADC?election_type=presidential`);
+    assert.equal(adcPres.status, 200);
+    assert.equal((await adcPres.json()).data.party.code, 'ADC');
+
+    const badParty = await fetch(`${srv.baseUrl}/api/v1/public/live-tally/party/LP`);
+    assert.equal(badParty.status, 404);
   });
 });

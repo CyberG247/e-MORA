@@ -396,7 +396,7 @@ function seedPresentationData(db, ctx) {
     );
   }
 
-  // Non-Official Result Document Observations across 12 Jigawa LGAs on PUs id > 5 (leaving id=1 free for automated test)
+  // Non-Official Result Document Observations across ALL 5 Election Races & 12 Jigawa LGAs on PUs id > 5 (leaving id=1 free for automated test)
   const targetPartyTotals = {
     APC: 4856980,
     ADC: 2060890,
@@ -406,77 +406,100 @@ function seedPresentationData(db, ctx) {
     APM: 230000,
     ACCORD: 86000,
   };
+  const raceSpecs = [
+    ['presidential', 25],
+    ['governorship', 24],
+    ['senatorial', 19],
+    ['house_of_reps', 17],
+    ['state_assembly', 15],
+  ];
   const lgaWeights = [11, 10, 8, 9, 9, 10, 7, 9, 6, 8, 6, 7]; // sums to 100
-  const distSoFar = { APC: 0, ADC: 0, PDP: 0, NDC: 0, NNPP: 0, APM: 0, ACCORD: 0 };
   const activeSectors = sectors.slice(0, 12).filter((s) => s.wp?.pu_id && s.wp.pu_id > 5);
 
   const insertResultStmt = db.prepare(`
     INSERT INTO result_document_submissions (public_id, submitted_by_user_id, state_id, lga_id, ward_id, polling_unit_id, election_type, accredited_voters_observed, total_valid_votes_observed, party_tallies_json, verification_status, discrepancy_flag, discrepancy_notes, is_internal_non_official, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, 'governorship', ?, ?, ?, 'submitted', ?, ?, 1, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'submitted', ?, ?, 1, ?)
   `);
 
-  for (let i = 0; i < activeSectors.length; i += 1) {
-    const sec = activeSectors[i];
-    const isLast = i === activeSectors.length - 1;
-    const weight = lgaWeights[i % lgaWeights.length];
-    const tallies = {};
-    let valid = 0;
-    for (const [code, target] of Object.entries(targetPartyTotals)) {
-      const share = isLast ? (target - distSoFar[code]) : Math.floor((target * weight) / 100);
-      distSoFar[code] += share;
-      tallies[code] = share;
-      valid += share;
+  const raceTotalsAllocated = { APC: 0, ADC: 0, PDP: 0, NDC: 0, NNPP: 0, APM: 0, ACCORD: 0 };
+  for (let rIdx = 0; rIdx < raceSpecs.length; rIdx += 1) {
+    const [electionType, racePct] = raceSpecs[rIdx];
+    const isLastRace = rIdx === raceSpecs.length - 1;
+    const raceBudget = {};
+    for (const [code, grandTotal] of Object.entries(targetPartyTotals)) {
+      const share = isLastRace ? (grandTotal - raceTotalsAllocated[code]) : Math.floor((grandTotal * racePct) / 100);
+      raceTotalsAllocated[code] += share;
+      raceBudget[code] = share;
     }
-    const acc = Math.round(valid * 1.05);
-    const ts = new Date(Date.now() - (activeSectors.length - i) * 3 * 60000).toISOString();
 
-    // Insert an earlier conflicting peer submission before sector 4's authoritative row to demonstrate discrepancy review
-    if (i === 4) {
-      const peerTallies = { ...tallies, APC: tallies.APC - 15 };
-      const peerValid = valid - 15;
-      insertResultStmt.run(
-        crypto.randomUUID(),
-        sectors[3].user.id,
-        stateId,
-        sec.lga.id,
-        sec.wp.ward_id,
-        sec.wp.pu_id,
-        acc,
-        peerValid,
-        JSON.stringify(peerTallies),
-        1,
-        `Peer submission reported ${valid} valid votes; flagged for human verification.`,
-        new Date(Date.now() - (activeSectors.length - i + 1) * 3 * 60000).toISOString()
-      );
-      insertResultStmt.run(
-        crypto.randomUUID(),
-        sec.user.id,
-        stateId,
-        sec.lga.id,
-        sec.wp.ward_id,
-        sec.wp.pu_id,
-        acc,
-        valid,
-        JSON.stringify(tallies),
-        1,
-        `Peer submission reported ${peerValid} valid votes; flagged for human verification.`,
-        ts
-      );
-    } else {
-      insertResultStmt.run(
-        crypto.randomUUID(),
-        sec.user.id,
-        stateId,
-        sec.lga.id,
-        sec.wp.ward_id,
-        sec.wp.pu_id,
-        acc,
-        valid,
-        JSON.stringify(tallies),
-        0,
-        null,
-        ts
-      );
+    const sectorAllocated = { APC: 0, ADC: 0, PDP: 0, NDC: 0, NNPP: 0, APM: 0, ACCORD: 0 };
+    for (let i = 0; i < activeSectors.length; i += 1) {
+      const sec = activeSectors[i];
+      const isLastSector = i === activeSectors.length - 1;
+      const weight = lgaWeights[i % lgaWeights.length];
+      const tallies = {};
+      let valid = 0;
+      for (const [code, raceTotal] of Object.entries(raceBudget)) {
+        const v = isLastSector ? (raceTotal - sectorAllocated[code]) : Math.floor((raceTotal * weight) / 100);
+        sectorAllocated[code] += v;
+        tallies[code] = v;
+        valid += v;
+      }
+      const acc = Math.round(valid * 1.05);
+      const offsetMins = (raceSpecs.length - rIdx) * 14 + (activeSectors.length - i);
+      const ts = new Date(Date.now() - offsetMins * 60000).toISOString();
+
+      // Include one conflicting peer submission on sector 4 governorship before its authoritative row
+      if (electionType === 'governorship' && i === 4) {
+        const peerTallies = { ...tallies, APC: tallies.APC - 15 };
+        const peerValid = valid - 15;
+        insertResultStmt.run(
+          crypto.randomUUID(),
+          sectors[3].user.id,
+          stateId,
+          sec.lga.id,
+          sec.wp.ward_id,
+          sec.wp.pu_id,
+          electionType,
+          acc,
+          peerValid,
+          JSON.stringify(peerTallies),
+          1,
+          `Peer submission reported ${valid} valid votes; flagged for human verification.`,
+          new Date(Date.now() - (offsetMins + 1) * 60000).toISOString()
+        );
+        insertResultStmt.run(
+          crypto.randomUUID(),
+          sec.user.id,
+          stateId,
+          sec.lga.id,
+          sec.wp.ward_id,
+          sec.wp.pu_id,
+          electionType,
+          acc,
+          valid,
+          JSON.stringify(tallies),
+          1,
+          `Peer submission reported ${peerValid} valid votes; flagged for human verification.`,
+          ts
+        );
+      } else {
+        insertResultStmt.run(
+          crypto.randomUUID(),
+          sec.user.id,
+          stateId,
+          sec.lga.id,
+          sec.wp.ward_id,
+          sec.wp.pu_id,
+          electionType,
+          acc,
+          valid,
+          JSON.stringify(tallies),
+          0,
+          null,
+          ts
+        );
+      }
     }
   }
 

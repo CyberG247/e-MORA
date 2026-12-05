@@ -153,6 +153,19 @@
     &copy; 2026 SecureNet Infrastructure Consult Limited &bull; E-Mora APC Internal Observation Platform &bull; Non-Official Data Only (Not Affiliated with INEC)
   </footer>
 
+  <!-- Full Election Details Modal (Opened on Party Card Click) -->
+  <div id="emora-party-detail-modal" class="emora-modal-backdrop" role="dialog" aria-modal="true" aria-label="Party Full Election Details">
+    <div class="emora-party-modal">
+      <div class="emora-party-modal-head">
+        <div id="modal-party-header-content">
+          <div style="font-size:18px;font-weight:800;">Loading election breakdown...</div>
+        </div>
+        <button id="modal-party-close-btn" type="button" class="emora-modal-close" aria-label="Close election details">&times;</button>
+      </div>
+      <div id="modal-party-body" class="emora-party-modal-body"></div>
+    </div>
+  </div>
+
   <script src="/js/live-tally.js"></script>
   <script src="/js/forum-widget.js"></script>
   <script>

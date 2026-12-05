@@ -24,7 +24,7 @@ const {
 const { acknowledgeAlert, EMERGENCY_TYPES, listAlertsFor, triggerEmergencySos } = require('../services/emergency');
 const { listMessages, moderateHide, postMessage, togglePin } = require('../services/forum');
 const { recordEvidenceDownload, uploadEvidence } = require('../services/evidence');
-const { broadcastTallyUpdate, getLiveTally, tallyEvents } = require('../services/tally');
+const { broadcastTallyUpdate, getLiveTally, getPartyDetails, tallyEvents } = require('../services/tally');
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -67,6 +67,15 @@ function createApiRouter(db) {
   router.get('/public/live-tally', (req, res) => {
     const electionType = String(req.query.election_type || 'all');
     return respond(res, getLiveTally(db, { electionType }));
+  });
+
+  router.get('/public/live-tally/party/:code', (req, res, next) => {
+    try {
+      const electionType = String(req.query.election_type || 'all');
+      return respond(res, getPartyDetails(db, req.params.code, { electionType }));
+    } catch (e) {
+      return next(e);
+    }
   });
 
   router.get('/public/live-tally/stream', (req, res) => {
