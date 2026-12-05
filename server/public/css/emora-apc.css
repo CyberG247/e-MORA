@@ -803,3 +803,84 @@ table.apc-table td {
   border-radius: 14px !important;
   box-shadow: 0 8px 26px rgba(15, 23, 42, 0.22) !important;
 }
+
+/* Descriptive Hover Tooltips for Blinking Dots & Clusters */
+.leaflet-pane.leaflet-tooltip-pane {
+  z-index: 680 !important;
+}
+
+.leaflet-tooltip.emora-dot-tooltip {
+  background: rgba(17, 24, 39, 0.95);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  padding: 8px 11px;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.3);
+  font-family: var(--font-sans);
+  pointer-events: none;
+  min-width: 205px;
+  width: max-content;
+  max-width: 280px;
+  white-space: normal;
+  z-index: 680;
+}
+
+.leaflet-tooltip-top.emora-dot-tooltip::before {
+  border-top-color: rgba(17, 24, 39, 0.95);
+}
+
+.leaflet-tooltip-bottom.emora-dot-tooltip::before {
+  border-bottom-color: rgba(17, 24, 39, 0.95);
+}
+
+.emora-dot-tt-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #E2E8F0;
+  margin-bottom: 2px;
+}
+
+.emora-dot-tt-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.emora-dot-tt-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #FFFFFF;
+  line-height: 1.25;
+}
+
+.emora-dot-tt-desc {
+  font-size: 11px;
+  color: #CBD5E1;
+  line-height: 1.3;
+  margin-top: 2px;
+}
+
+.emora-g-hover-tip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(17, 24, 39, 0.95);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  padding: 7px 10px;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.3);
+  min-width: 190px;
+  max-width: 255px;
+  pointer-events: none;
+  display: none;
+  z-index: 900;
+}

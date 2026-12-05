@@ -69,6 +69,11 @@ test('E-Mora Node.js full enterprise platform verification', async (t) => {
     assert.match(css, /\.emora-mobile-chat-modal/);
     assert.match(css, /\.emora-gm-search-wrap/);
     assert.match(css, /\.emora-gm-layers-btn/);
+    assert.match(css, /\.emora-dot-tooltip/);
+
+    const gisJs = await (await fetch(`${srv.baseUrl}/js/gis-map.js`)).text();
+    assert.match(gisJs, /buildHoverTooltipHtml/);
+    assert.match(gisJs, /emora-dot-tooltip/);
 
     const forumJs = await (await fetch(`${srv.baseUrl}/js/forum-widget.js`)).text();
     assert.match(forumJs, /mountFloating/);

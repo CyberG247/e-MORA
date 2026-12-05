@@ -84,6 +84,19 @@ window.EmoraGisMap = (function () {
     `;
   }
 
+  function buildHoverTooltipHtml(badgeText, badgeColor, title, desc) {
+    return `
+      <div>
+        <div class="emora-dot-tt-badge">
+          <span class="emora-dot-tt-dot" style="background:${badgeColor};"></span>
+          <span>${esc(badgeText)}</span>
+        </div>
+        <div class="emora-dot-tt-title">${esc(title)}</div>
+        <div class="emora-dot-tt-desc">${esc(desc)}</div>
+      </div>
+    `;
+  }
+
   function populateWardOptions(wards, lgaSelect, wardSelect) {
     const selectedLga = lgaSelect.value;
     const filtered = selectedLga ? wards.filter((w) => String(w.lga_id) === String(selectedLga)) : wards;
@@ -468,11 +481,12 @@ window.EmoraGisMap = (function () {
     }
 
     gBlinkOverlayClass = class extends gmaps.OverlayView {
-      constructor(pos, html, onClick) {
+      constructor(pos, html, onClick, tooltipHtml) {
         super();
         this.pos = pos;
         this.html = html;
         this.onClick = onClick;
+        this.tooltipHtml = tooltipHtml || '';
         this.div = null;
       }
       onAdd() {
@@ -480,7 +494,12 @@ window.EmoraGisMap = (function () {
         this.div.style.position = 'absolute';
         this.div.style.transform = 'translate(-50%, -50%)';
         this.div.style.cursor = 'pointer';
-        this.div.innerHTML = this.html;
+        this.div.innerHTML = this.html + (this.tooltipHtml ? `<div class="emora-g-hover-tip">${this.tooltipHtml}</div>` : '');
+        const tip = this.div.querySelector('.emora-g-hover-tip');
+        if (tip) {
+          this.div.addEventListener('mouseenter', () => { tip.style.display = 'block'; });
+          this.div.addEventListener('mouseleave', () => { tip.style.display = 'none'; });
+        }
         this.div.addEventListener('click', () => this.onClick?.());
         this.getPanes()?.overlayMouseTarget.appendChild(this.div);
       }
@@ -605,6 +624,43 @@ window.EmoraGisMap = (function () {
     puCluster = L.markerClusterGroup({ chunkedLoading: true, chunkInterval: 100, chunkDelay: 25, maxClusterRadius: 46, showCoverageOnHover: false });
     wardCluster = L.markerClusterGroup({ chunkedLoading: true, maxClusterRadius: 40, showCoverageOnHover: false });
     incidentCluster = L.markerClusterGroup({ maxClusterRadius: 34, showCoverageOnHover: false });
+
+    const clusterTip = L.tooltip({ direction: 'top', offset: [0, -14], opacity: 0.98, className: 'emora-dot-tooltip' });
+    const attachClusterHover = (clusterGroup, badgeText, badgeColor, pluralLabel) => {
+      clusterGroup.on('clustermouseover', (a) => {
+        const count = a.layer.getChildCount();
+        clusterTip
+          .setLatLng(a.layer.getLatLng())
+          .setContent(buildHoverTooltipHtml(
+            badgeText,
+            badgeColor,
+            `${count.toLocaleString()} ${pluralLabel} in this group`,
+            'Click cluster bubble to zoom in and see individual blinking dots.',
+          ));
+        map.openTooltip(clusterTip);
+      });
+      clusterGroup.on('clustermouseout', () => {
+        map.closeTooltip(clusterTip);
+      });
+    };
+    attachClusterHover(puCluster, 'Polling Units Cluster', '#3BA656', 'Polling Units');
+    attachClusterHover(wardCluster, 'Electoral Wards Cluster', '#267D3E', 'Wards');
+    attachClusterHover(incidentCluster, 'Alerts & Incidents Cluster', '#E62B34', 'Alerts / Incidents');
+
+    map.on('tooltipopen', (e) => {
+      const tip = e.tooltip;
+      if (!tip?.options?.className?.includes('emora-dot-tooltip')) return;
+      const ll = tip.getLatLng();
+      if (!ll) return;
+      const pt = map.latLngToContainerPoint(ll);
+      const wantDir = pt.y < 155 ? 'bottom' : 'top';
+      const wantOffset = L.point(0, wantDir === 'bottom' ? 12 : -10);
+      if (tip.options.direction !== wantDir) {
+        tip.options.direction = wantDir;
+        tip.options.offset = wantOffset;
+        tip.update();
+      }
+    });
 
     map.addLayer(puCluster);
     map.addLayer(wardCluster);
@@ -733,10 +789,17 @@ window.EmoraGisMap = (function () {
             ['LGA', w.lga_name],
             ['Status', w.status],
           ], w.lat, w.lng);
+          const hoverHtml = buildHoverTooltipHtml(
+            'Jigawa Electoral Ward',
+            '#267D3E',
+            w.name,
+            `Code ${w.code} • ${w.lga_name} LGA (Click for details)`,
+          );
           const ov = new gBlinkOverlayClass(
             new gmaps.LatLng(w.lat, w.lng),
             '<span class="emora-blink-dot emora-dot-ward" style="width:12px;height:12px;"></span>',
-            () => { gInfoWindow.setPosition({ lat: w.lat, lng: w.lng }); gInfoWindow.setContent(popupHtml); gInfoWindow.open(gMap); }
+            () => { gInfoWindow.setPosition({ lat: w.lat, lng: w.lng }); gInfoWindow.setContent(popupHtml); gInfoWindow.open(gMap); },
+            hoverHtml,
           );
           ov.__kind = 'ward';
           ov.setVisible = (v) => { if (ov.div) ov.div.style.display = v ? 'block' : 'none'; };
@@ -763,10 +826,17 @@ window.EmoraGisMap = (function () {
             ['LGA', pu.lga_name],
             ['Status', pu.status],
           ], pu.lat, pu.lng);
+          const hoverHtml = buildHoverTooltipHtml(
+            'Polling Unit',
+            pu.status === 'source_verified' ? '#3BA656' : '#5DC4E7',
+            pu.name,
+            `PU ${pu.code} • ${pu.ward_name}, ${pu.lga_name} LGA`,
+          );
           const ov = new gBlinkOverlayClass(
             new gmaps.LatLng(pu.lat, pu.lng),
             `<span class="emora-blink-dot ${cls}" style="width:10px;height:10px;"></span>`,
-            () => { gInfoWindow.setPosition({ lat: pu.lat, lng: pu.lng }); gInfoWindow.setContent(popupHtml); gInfoWindow.open(gMap); }
+            () => { gInfoWindow.setPosition({ lat: pu.lat, lng: pu.lng }); gInfoWindow.setContent(popupHtml); gInfoWindow.open(gMap); },
+            hoverHtml,
           );
           ov.__kind = 'pu';
           ov.setVisible = (v) => { if (ov.div) ov.div.style.display = v ? 'block' : 'none'; };
@@ -793,7 +863,14 @@ window.EmoraGisMap = (function () {
             ['LGA', w.lga_name],
             ['Status', w.status],
           ], w.lat, w.lng);
+          const hoverHtml = buildHoverTooltipHtml(
+            'Jigawa Electoral Ward',
+            '#267D3E',
+            w.name,
+            `Code ${w.code} • ${w.lga_name} LGA (Click for details)`,
+          );
           const m = L.marker([w.lat, w.lng], { icon: makeBlinkIcon('emora-dot-ward', 12) });
+          m.bindTooltip(hoverHtml, { direction: 'top', offset: [0, -8], opacity: 0.98, className: 'emora-dot-tooltip' });
           m.bindPopup(popupHtml);
           wardMarkers.push(m);
           nextIndex.push({
@@ -822,7 +899,14 @@ window.EmoraGisMap = (function () {
             ['LGA', pu.lga_name],
             ['Status', pu.status],
           ], pu.lat, pu.lng);
+          const hoverHtml = buildHoverTooltipHtml(
+            'Polling Unit',
+            pu.status === 'source_verified' ? '#3BA656' : '#5DC4E7',
+            pu.name,
+            `PU ${pu.code} • ${pu.ward_name}, ${pu.lga_name} LGA`,
+          );
           const m = L.marker([pu.lat, pu.lng], { icon: makeBlinkIcon(cls, 10) });
+          m.bindTooltip(hoverHtml, { direction: 'top', offset: [0, -7], opacity: 0.98, className: 'emora-dot-tooltip' });
           m.bindPopup(popupHtml);
           puMarkers.push(m);
           nextIndex.push({
@@ -870,10 +954,24 @@ window.EmoraGisMap = (function () {
                 ...(p.polling_unit_name ? [['Polling Unit', p.polling_unit_name]] : []),
               ], lat, lng)
             : buildPopupHtml(p.lga_name || 'LGA Activity', 'Aggregate', 'apc-pill-red', [['Incidents', p.incident_count]], lat, lng);
+          const hoverHtml = p.reference_code
+            ? buildHoverTooltipHtml(
+                isSos ? `Emergency SOS (${String(p.emergency_status || 'active').toUpperCase()})` : `Incident • ${String(p.severity || 'alert').toUpperCase()}`,
+                color,
+                `${p.reference_code} • ${p.category}`,
+                `${p.lga_name} LGA${p.polling_unit_name ? ` • ${p.polling_unit_name}` : ''} (Click for details)`,
+              )
+            : buildHoverTooltipHtml(
+                'LGA Incident Summary',
+                '#E62B34',
+                p.lga_name || 'LGA Activity',
+                `${p.incident_count} reported incident(s) in this LGA`,
+              );
           const ov = new gBlinkOverlayClass(
             new gmaps.LatLng(lat, lng),
             `<span class="emora-blink-dot ${isSos ? 'emora-dot-sos' : 'emora-dot-incident'}" style="width:${isSos ? 18 : 14}px;height:${isSos ? 18 : 14}px;background-color:${color};"></span>`,
-            () => { gInfoWindow.setPosition({ lat, lng }); gInfoWindow.setContent(popupHtml); gInfoWindow.open(gMap); }
+            () => { gInfoWindow.setPosition({ lat, lng }); gInfoWindow.setContent(popupHtml); gInfoWindow.open(gMap); },
+            hoverHtml,
           );
           ov.__kind = 'incident';
           ov.setVisible = (v) => { if (ov.div) ov.div.style.display = v ? 'block' : 'none'; };
@@ -895,9 +993,23 @@ window.EmoraGisMap = (function () {
                 ...(p.polling_unit_name ? [['Polling Unit', p.polling_unit_name]] : []),
               ], lat, lng)
             : buildPopupHtml(p.lga_name || 'LGA Activity', 'Aggregate', 'apc-pill-red', [['Incidents', p.incident_count]], lat, lng);
+          const hoverHtml = p.reference_code
+            ? buildHoverTooltipHtml(
+                isSos ? `Emergency SOS (${String(p.emergency_status || 'active').toUpperCase()})` : `Incident • ${String(p.severity || 'alert').toUpperCase()}`,
+                color,
+                `${p.reference_code} • ${p.category}`,
+                `${p.lga_name} LGA${p.polling_unit_name ? ` • ${p.polling_unit_name}` : ''} (Click for details)`,
+              )
+            : buildHoverTooltipHtml(
+                'LGA Incident Summary',
+                '#E62B34',
+                p.lga_name || 'LGA Activity',
+                `${p.incident_count} reported incident(s) in this LGA`,
+              );
           const m = L.marker([lat, lng], {
             icon: makeBlinkIcon(isSos ? 'emora-dot-sos' : 'emora-dot-incident', isSos ? 18 : 14, color),
           });
+          m.bindTooltip(hoverHtml, { direction: 'top', offset: [0, -10], opacity: 0.98, className: 'emora-dot-tooltip' });
           m.bindPopup(popupHtml);
           incidentCluster.addLayer(m);
           if (p.reference_code) {
