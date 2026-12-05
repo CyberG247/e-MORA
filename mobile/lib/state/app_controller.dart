@@ -408,9 +408,11 @@ class AppController extends ChangeNotifier {
     required int accreditedVotersObserved,
     required int apcVotes,
     required int pdpVotes,
+    required int adcVotes,
+    required int ndcVotes,
     required int nnppVotes,
-    required int lpVotes,
-    required int otherVotes,
+    required int apmVotes,
+    required int accordVotes,
   }) async {
     final puId = assignment?.pollingUnitId ?? 10;
     var item = LocalResultSubmission(
@@ -420,9 +422,11 @@ class AppController extends ChangeNotifier {
       accreditedVotersObserved: accreditedVotersObserved,
       apcVotes: apcVotes,
       pdpVotes: pdpVotes,
+      adcVotes: adcVotes,
+      ndcVotes: ndcVotes,
       nnppVotes: nnppVotes,
-      lpVotes: lpVotes,
-      otherVotes: otherVotes,
+      apmVotes: apmVotes,
+      accordVotes: accordVotes,
       submittedAt: DateTime.now().toUtc(),
       syncState: SyncState.queued,
     );

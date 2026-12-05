@@ -17,18 +17,22 @@ class _SubmitResultScreenState extends State<SubmitResultScreen> {
   final _accreditedCtrl = TextEditingController(text: '0');
   final _apcCtrl = TextEditingController(text: '0');
   final _pdpCtrl = TextEditingController(text: '0');
+  final _adcCtrl = TextEditingController(text: '0');
+  final _ndcCtrl = TextEditingController(text: '0');
   final _nnppCtrl = TextEditingController(text: '0');
-  final _lpCtrl = TextEditingController(text: '0');
-  final _otherCtrl = TextEditingController(text: '0');
+  final _apmCtrl = TextEditingController(text: '0');
+  final _accordCtrl = TextEditingController(text: '0');
 
   @override
   void dispose() {
     _accreditedCtrl.dispose();
     _apcCtrl.dispose();
     _pdpCtrl.dispose();
+    _adcCtrl.dispose();
+    _ndcCtrl.dispose();
     _nnppCtrl.dispose();
-    _lpCtrl.dispose();
-    _otherCtrl.dispose();
+    _apmCtrl.dispose();
+    _accordCtrl.dispose();
     super.dispose();
   }
 
@@ -37,9 +41,11 @@ class _SubmitResultScreenState extends State<SubmitResultScreen> {
   int get _totalValid =>
       _intVal(_apcCtrl) +
       _intVal(_pdpCtrl) +
+      _intVal(_adcCtrl) +
+      _intVal(_ndcCtrl) +
       _intVal(_nnppCtrl) +
-      _intVal(_lpCtrl) +
-      _intVal(_otherCtrl);
+      _intVal(_apmCtrl) +
+      _intVal(_accordCtrl);
 
   bool get _overVoting {
     final acc = _intVal(_accreditedCtrl);
@@ -52,9 +58,11 @@ class _SubmitResultScreenState extends State<SubmitResultScreen> {
       accreditedVotersObserved: _intVal(_accreditedCtrl),
       apcVotes: _intVal(_apcCtrl),
       pdpVotes: _intVal(_pdpCtrl),
+      adcVotes: _intVal(_adcCtrl),
+      ndcVotes: _intVal(_ndcCtrl),
       nnppVotes: _intVal(_nnppCtrl),
-      lpVotes: _intVal(_lpCtrl),
-      otherVotes: _intVal(_otherCtrl),
+      apmVotes: _intVal(_apmCtrl),
+      accordVotes: _intVal(_accordCtrl),
     );
 
     if (mounted) {
@@ -155,6 +163,26 @@ class _SubmitResultScreenState extends State<SubmitResultScreen> {
                   children: [
                     Expanded(
                       child: _numField(
+                        key: const Key('result_adc_field'),
+                        controller: _adcCtrl,
+                        label: 'ADC Votes',
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _numField(
+                        key: const Key('result_ndc_field'),
+                        controller: _ndcCtrl,
+                        label: 'NDC Votes',
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _numField(
                         key: const Key('result_nnpp_field'),
                         controller: _nnppCtrl,
                         label: 'NNPP Votes',
@@ -163,18 +191,18 @@ class _SubmitResultScreenState extends State<SubmitResultScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: _numField(
-                        key: const Key('result_lp_field'),
-                        controller: _lpCtrl,
-                        label: 'LP Votes',
+                        key: const Key('result_apm_field'),
+                        controller: _apmCtrl,
+                        label: 'APM Votes',
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 10),
                 _numField(
-                  key: const Key('result_other_field'),
-                  controller: _otherCtrl,
-                  label: 'Other Parties Total',
+                  key: const Key('result_accord_field'),
+                  controller: _accordCtrl,
+                  label: 'ACCORD Votes',
                 ),
                 const SizedBox(height: 12),
                 Container(

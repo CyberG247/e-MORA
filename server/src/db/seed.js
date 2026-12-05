@@ -398,19 +398,19 @@ function seedPresentationData(db, ctx) {
 
   // Non-Official Result Document Observations across 12 Jigawa LGAs on PUs id > 5 (leaving id=1 free for automated test)
   const resSpecs = [
-    [0, 382, 366, '{"APC":235,"PDP":98,"NNPP":21,"LP":7,"OTHERS":5}', 0, null],
-    [1, 410, 392, '{"APC":248,"PDP":104,"NNPP":28,"LP":8,"OTHERS":4}', 0, null],
-    [2, 295, 281, '{"APC":184,"PDP":72,"NNPP":16,"LP":5,"OTHERS":4}', 0, null],
-    [3, 344, 329, '{"APC":212,"PDP":86,"NNPP":22,"LP":6,"OTHERS":3}', 0, null],
-    [4, 360, 345, '{"APC":210,"PDP":110,"NNPP":18,"LP":4,"OTHERS":3}', 1, 'Peer submission reported 358 valid votes; flagged for human verification.'],
-    [4, 360, 358, '{"APC":218,"PDP":115,"NNPP":18,"LP":4,"OTHERS":3}', 1, 'Peer submission reported 345 valid votes; flagged for human verification.'],
-    [5, 425, 408, '{"APC":262,"PDP":108,"NNPP":24,"LP":9,"OTHERS":5}', 0, null],
-    [6, 318, 301, '{"APC":194,"PDP":82,"NNPP":17,"LP":5,"OTHERS":3}', 0, null],
-    [7, 376, 361, '{"APC":231,"PDP":94,"NNPP":25,"LP":6,"OTHERS":5}', 0, null],
-    [8, 289, 274, '{"APC":176,"PDP":71,"NNPP":18,"LP":6,"OTHERS":3}', 0, null],
-    [9, 352, 338, '{"APC":219,"PDP":88,"NNPP":21,"LP":6,"OTHERS":4}', 0, null],
-    [10, 304, 290, '{"APC":188,"PDP":78,"NNPP":15,"LP":5,"OTHERS":4}', 0, null],
-    [11, 338, 322, '{"APC":209,"PDP":85,"NNPP":19,"LP":6,"OTHERS":3}', 0, null],
+    [0, 398, 376, '{"APC":225,"PDP":88,"ADC":14,"NDC":9,"NNPP":22,"APM":10,"ACCORD":8}', 0, null],
+    [1, 425, 402, '{"APC":238,"PDP":94,"ADC":16,"NDC":11,"NNPP":25,"APM":10,"ACCORD":8}', 0, null],
+    [2, 310, 290, '{"APC":176,"PDP":68,"ADC":11,"NDC":7,"NNPP":15,"APM":7,"ACCORD":6}', 0, null],
+    [3, 355, 338, '{"APC":204,"PDP":79,"ADC":13,"NDC":8,"NNPP":20,"APM":8,"ACCORD":6}', 0, null],
+    [4, 370, 354, '{"APC":206,"PDP":96,"ADC":12,"NDC":9,"NNPP":18,"APM":7,"ACCORD":6}', 1, 'Peer submission reported 365 valid votes; flagged for human verification.'],
+    [4, 370, 365, '{"APC":212,"PDP":101,"ADC":12,"NDC":9,"NNPP":18,"APM":7,"ACCORD":6}', 1, 'Peer submission reported 354 valid votes; flagged for human verification.'],
+    [5, 438, 418, '{"APC":252,"PDP":99,"ADC":16,"NDC":10,"NNPP":23,"APM":10,"ACCORD":8}', 0, null],
+    [6, 330, 312, '{"APC":188,"PDP":75,"ADC":11,"NDC":8,"NNPP":16,"APM":8,"ACCORD":6}', 0, null],
+    [7, 390, 371, '{"APC":221,"PDP":87,"ADC":14,"NDC":10,"NNPP":23,"APM":9,"ACCORD":7}', 0, null],
+    [8, 302, 284, '{"APC":170,"PDP":66,"ADC":11,"NDC":8,"NNPP":16,"APM":7,"ACCORD":6}', 0, null],
+    [9, 365, 348, '{"APC":211,"PDP":81,"ADC":13,"NDC":9,"NNPP":19,"APM":8,"ACCORD":7}', 0, null],
+    [10, 318, 300, '{"APC":182,"PDP":71,"ADC":11,"NDC":7,"NNPP":15,"APM":8,"ACCORD":6}', 0, null],
+    [11, 350, 332, '{"APC":201,"PDP":78,"ADC":12,"NDC":8,"NNPP":18,"APM":9,"ACCORD":6}', 0, null],
   ];
   for (let i = 0; i < resSpecs.length; i += 1) {
     const [secIdx, acc, valid, tallies, flag, notes] = resSpecs[i];

@@ -502,9 +502,11 @@ class LocalResultSubmission {
     required this.accreditedVotersObserved,
     required this.apcVotes,
     required this.pdpVotes,
+    required this.adcVotes,
+    required this.ndcVotes,
     required this.nnppVotes,
-    required this.lpVotes,
-    required this.otherVotes,
+    required this.apmVotes,
+    required this.accordVotes,
     required this.submittedAt,
     this.syncState = SyncState.queued,
     this.discrepancyFlag = false,
@@ -517,15 +519,24 @@ class LocalResultSubmission {
   final int accreditedVotersObserved;
   final int apcVotes;
   final int pdpVotes;
+  final int adcVotes;
+  final int ndcVotes;
   final int nnppVotes;
-  final int lpVotes;
-  final int otherVotes;
+  final int apmVotes;
+  final int accordVotes;
   final DateTime submittedAt;
   final SyncState syncState;
   final bool discrepancyFlag;
   final String? discrepancyNotes;
 
-  int get totalValidVotes => apcVotes + pdpVotes + nnppVotes + lpVotes + otherVotes;
+  int get totalValidVotes =>
+      apcVotes +
+      pdpVotes +
+      adcVotes +
+      ndcVotes +
+      nnppVotes +
+      apmVotes +
+      accordVotes;
 
   bool get hasOverVotingWarning =>
       accreditedVotersObserved > 0 && totalValidVotes > accreditedVotersObserved;
@@ -538,9 +549,11 @@ class LocalResultSubmission {
         'party_tallies': {
           'APC': apcVotes,
           'PDP': pdpVotes,
+          'ADC': adcVotes,
+          'NDC': ndcVotes,
           'NNPP': nnppVotes,
-          'LP': lpVotes,
-          'OTHERS': otherVotes,
+          'APM': apmVotes,
+          'ACCORD': accordVotes,
         },
       };
 
@@ -556,9 +569,11 @@ class LocalResultSubmission {
         accreditedVotersObserved: accreditedVotersObserved,
         apcVotes: apcVotes,
         pdpVotes: pdpVotes,
+        adcVotes: adcVotes,
+        ndcVotes: ndcVotes,
         nnppVotes: nnppVotes,
-        lpVotes: lpVotes,
-        otherVotes: otherVotes,
+        apmVotes: apmVotes,
+        accordVotes: accordVotes,
         submittedAt: submittedAt,
         syncState: syncState ?? this.syncState,
         discrepancyFlag: discrepancyFlag ?? this.discrepancyFlag,
@@ -572,9 +587,11 @@ class LocalResultSubmission {
         'accredited_voters_observed': accreditedVotersObserved,
         'apc_votes': apcVotes,
         'pdp_votes': pdpVotes,
+        'adc_votes': adcVotes,
+        'ndc_votes': ndcVotes,
         'nnpp_votes': nnppVotes,
-        'lp_votes': lpVotes,
-        'other_votes': otherVotes,
+        'apm_votes': apmVotes,
+        'accord_votes': accordVotes,
         'submitted_at': submittedAt.toIso8601String(),
         'sync_state': syncState.name,
         'discrepancy_flag': discrepancyFlag,
@@ -590,9 +607,11 @@ class LocalResultSubmission {
             (json['accredited_voters_observed'] ?? 0) as int,
         apcVotes: (json['apc_votes'] ?? 0) as int,
         pdpVotes: (json['pdp_votes'] ?? 0) as int,
+        adcVotes: (json['adc_votes'] ?? 0) as int,
+        ndcVotes: (json['ndc_votes'] ?? 0) as int,
         nnppVotes: (json['nnpp_votes'] ?? 0) as int,
-        lpVotes: (json['lp_votes'] ?? 0) as int,
-        otherVotes: (json['other_votes'] ?? 0) as int,
+        apmVotes: (json['apm_votes'] ?? 0) as int,
+        accordVotes: (json['accord_votes'] ?? 0) as int,
         submittedAt: DateTime.parse(json['submitted_at'] as String),
         syncState: SyncState.values.byName(
           (json['sync_state'] ?? 'queued') as String,

@@ -20,6 +20,20 @@ const PARTY_META = [
     border: '#E62B34',
   },
   {
+    code: 'ADC',
+    name: 'African Democratic Congress',
+    color: '#10B981',
+    bgSoft: 'rgba(16, 185, 129, 0.15)',
+    border: '#34D399',
+  },
+  {
+    code: 'NDC',
+    name: 'National Democratic Congress',
+    color: '#8B5CF6',
+    bgSoft: 'rgba(139, 92, 246, 0.15)',
+    border: '#A78BFA',
+  },
+  {
     code: 'NNPP',
     name: 'New Nigeria Peoples Party',
     color: '#1E9FD0',
@@ -27,25 +41,30 @@ const PARTY_META = [
     border: '#5DC4E7',
   },
   {
-    code: 'LP',
-    name: 'Labour Party',
-    color: '#16A34A',
-    bgSoft: 'rgba(22, 163, 74, 0.15)',
-    border: '#4ADE80',
+    code: 'APM',
+    name: 'Allied Peoples Movement',
+    color: '#F59E0B',
+    bgSoft: 'rgba(245, 158, 11, 0.16)',
+    border: '#FBBF24',
   },
   {
-    code: 'OTHERS',
-    name: 'Other Parties',
-    color: '#D97706',
-    bgSoft: 'rgba(217, 119, 6, 0.16)',
-    border: '#FBBF24',
+    code: 'ACCORD',
+    name: 'Accord Party',
+    color: '#EC4899',
+    bgSoft: 'rgba(236, 72, 153, 0.15)',
+    border: '#F472B6',
   },
 ];
 
-const KNOWN_CODES = new Set(['APC', 'PDP', 'NNPP', 'LP', 'OTHERS']);
+const PARTY_CODES = ['APC', 'PDP', 'ADC', 'NDC', 'NNPP', 'APM', 'ACCORD'];
+const KNOWN_CODES = new Set(PARTY_CODES);
+
+function emptyPartyCounts() {
+  return { APC: 0, PDP: 0, ADC: 0, NDC: 0, NNPP: 0, APM: 0, ACCORD: 0 };
+}
 
 function parsePartyTallies(rawJson) {
-  const counts = { APC: 0, PDP: 0, NNPP: 0, LP: 0, OTHERS: 0 };
+  const counts = emptyPartyCounts();
   if (!rawJson) return counts;
   try {
     let parsed = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
@@ -56,10 +75,6 @@ function parsePartyTallies(rawJson) {
       const val = Math.max(0, Math.round(Number(v) || 0));
       if (KNOWN_CODES.has(code)) {
         counts[code] += val;
-      } else if (code === 'OTHER') {
-        counts.OTHERS += val;
-      } else {
-        counts.OTHERS += val;
       }
     }
   } catch (_) {}
@@ -99,7 +114,7 @@ function getLiveTally(db, { electionType = 'all' } = {}) {
     `)
     .all(filterByType ? 1 : 0, normalizedType);
 
-  const partyTotals = { APC: 0, PDP: 0, NNPP: 0, LP: 0, OTHERS: 0 };
+  const partyTotals = emptyPartyCounts();
   let totalValidVotes = 0;
   let totalAccredited = 0;
   let discrepancyUnits = 0;
@@ -109,10 +124,10 @@ function getLiveTally(db, { electionType = 'all' } = {}) {
 
   for (const row of latestRows) {
     const parsed = parsePartyTallies(row.party_tallies_json);
-    const parsedSum = parsed.APC + parsed.PDP + parsed.NNPP + parsed.LP + parsed.OTHERS;
+    const parsedSum = PARTY_CODES.reduce((acc, c) => acc + (parsed[c] || 0), 0);
     const rowValid = Number(row.total_valid_votes_observed || 0) || parsedSum;
 
-    for (const code of KNOWN_CODES) {
+    for (const code of PARTY_CODES) {
       partyTotals[code] += parsed[code];
     }
     totalValidVotes += parsedSum > 0 ? parsedSum : rowValid;
@@ -125,13 +140,13 @@ function getLiveTally(db, { electionType = 'all' } = {}) {
       lgaAgg.set(row.lga_id, {
         puSet: new Set(),
         valid_votes: 0,
-        parties: { APC: 0, PDP: 0, NNPP: 0, LP: 0, OTHERS: 0 },
+        parties: emptyPartyCounts(),
       });
     }
     const entry = lgaAgg.get(row.lga_id);
     entry.puSet.add(row.polling_unit_id);
     entry.valid_votes += parsedSum > 0 ? parsedSum : rowValid;
-    for (const code of KNOWN_CODES) {
+    for (const code of PARTY_CODES) {
       entry.parties[code] += parsed[code];
     }
   }
@@ -183,10 +198,10 @@ function getLiveTally(db, { electionType = 'all' } = {}) {
 
   const lgaBreakdown = lgaRows.map((l) => {
     const agg = lgaAgg.get(l.id);
-    const parties = agg ? agg.parties : { APC: 0, PDP: 0, NNPP: 0, LP: 0, OTHERS: 0 };
+    const parties = agg ? agg.parties : emptyPartyCounts();
     let leadingParty = null;
     let topVotes = 0;
-    for (const code of KNOWN_CODES) {
+    for (const code of PARTY_CODES) {
       if ((parties[code] || 0) > topVotes) {
         topVotes = parties[code];
         leadingParty = code;
@@ -271,6 +286,7 @@ function broadcastTallyUpdate() {
 }
 
 module.exports = {
+  PARTY_CODES,
   PARTY_META,
   broadcastTallyUpdate,
   getLiveTally,

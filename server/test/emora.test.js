@@ -380,7 +380,11 @@ test('E-Mora Node.js full enterprise platform verification', async (t) => {
     assert.equal(beforeRes.status, 200);
     const before = (await beforeRes.json()).data;
     assert.match(before.disclaimer, /NON-OFFICIAL/);
-    assert.equal(before.parties.length, 5);
+    assert.equal(before.parties.length, 7);
+    assert.deepEqual(
+      before.parties.map((p) => p.code).sort(),
+      ['ACCORD', 'ADC', 'APC', 'APM', 'NDC', 'NNPP', 'PDP'],
+    );
     assert.equal(before.lga_breakdown.length, 27);
     const apcBefore = before.parties.find((p) => p.code === 'APC').votes;
 
@@ -391,9 +395,9 @@ test('E-Mora Node.js full enterprise platform verification', async (t) => {
       body: JSON.stringify({
         polling_unit_id: 2,
         election_type: 'governorship',
-        accredited_voters_observed: 350,
-        total_valid_votes_observed: 330,
-        party_tallies: { APC: 250, PDP: 60, NNPP: 15, LP: 3, OTHERS: 2 },
+        accredited_voters_observed: 380,
+        total_valid_votes_observed: 354,
+        party_tallies: { APC: 250, PDP: 60, ADC: 12, NDC: 8, NNPP: 15, APM: 5, ACCORD: 4 },
       }),
     });
     assert.equal(subRes.status, 201);

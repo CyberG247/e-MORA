@@ -144,8 +144,11 @@
         <td>${r.polling_units_reported} / ${r.total_polling_units}</td>
         <td style="color:#6EE7B7;font-weight:800;">${Number(r.parties?.APC || 0).toLocaleString()}</td>
         <td style="color:#FCA5A5;">${Number(r.parties?.PDP || 0).toLocaleString()}</td>
+        <td style="color:#34D399;">${Number(r.parties?.ADC || 0).toLocaleString()}</td>
+        <td style="color:#C4B5FD;">${Number(r.parties?.NDC || 0).toLocaleString()}</td>
         <td style="color:#7DD3FC;">${Number(r.parties?.NNPP || 0).toLocaleString()}</td>
-        <td>${Number(r.parties?.LP || 0).toLocaleString()}</td>
+        <td style="color:#FCD34D;">${Number(r.parties?.APM || 0).toLocaleString()}</td>
+        <td style="color:#F9A8D4;">${Number(r.parties?.ACCORD || 0).toLocaleString()}</td>
         <td><strong>${Number(r.valid_votes || 0).toLocaleString()}</strong></td>
       </tr>
     `).join('');
@@ -172,11 +175,14 @@
             </span>
           </div>
           <div style="font-size:11px;color:#94A3B8;margin-bottom:4px;">${esc(item.lga_name)} LGA &bull; ${esc(item.ward_name)} (${esc(item.pu_code)})</div>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;font-weight:700;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:11px;font-weight:700;">
             <span style="color:#6EE7B7;">APC: ${Number(p.APC || 0).toLocaleString()}</span>
             <span style="color:#FCA5A5;">PDP: ${Number(p.PDP || 0).toLocaleString()}</span>
+            <span style="color:#34D399;">ADC: ${Number(p.ADC || 0).toLocaleString()}</span>
+            <span style="color:#C4B5FD;">NDC: ${Number(p.NDC || 0).toLocaleString()}</span>
             <span style="color:#7DD3FC;">NNPP: ${Number(p.NNPP || 0).toLocaleString()}</span>
-            <span style="color:#CBD5E1;">LP: ${Number(p.LP || 0).toLocaleString()}</span>
+            <span style="color:#FCD34D;">APM: ${Number(p.APM || 0).toLocaleString()}</span>
+            <span style="color:#F9A8D4;">ACCORD: ${Number(p.ACCORD || 0).toLocaleString()}</span>
             <span style="margin-left:auto;color:#FFFFFF;">Valid: ${Number(item.total_valid_votes || 0).toLocaleString()}</span>
           </div>
         </div>

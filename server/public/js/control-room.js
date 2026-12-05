@@ -174,10 +174,12 @@
       if (statusEl) statusEl.textContent = 'Submitting tally...';
       const apc = Number(document.getElementById('res-apc').value || 0);
       const pdp = Number(document.getElementById('res-pdp').value || 0);
+      const adc = Number(document.getElementById('res-adc').value || 0);
+      const ndc = Number(document.getElementById('res-ndc').value || 0);
       const nnpp = Number(document.getElementById('res-nnpp').value || 0);
-      const lp = Number(document.getElementById('res-lp').value || 0);
-      const other = Number(document.getElementById('res-other').value || 0);
-      const total = apc + pdp + nnpp + lp + other;
+      const apm = Number(document.getElementById('res-apm').value || 0);
+      const accord = Number(document.getElementById('res-accord').value || 0);
+      const total = apc + pdp + adc + ndc + nnpp + apm + accord;
       const res = await fetch('/api/v1/result-documents', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
@@ -186,7 +188,7 @@
           election_type: document.getElementById('res-election-type').value,
           accredited_voters_observed: Number(document.getElementById('res-accredited').value || 0),
           total_valid_votes_observed: total,
-          party_tallies: { APC: apc, PDP: pdp, NNPP: nnpp, LP: lp, OTHERS: other },
+          party_tallies: { APC: apc, PDP: pdp, ADC: adc, NDC: ndc, NNPP: nnpp, APM: apm, ACCORD: accord },
         }),
       });
       if (res.ok) {
