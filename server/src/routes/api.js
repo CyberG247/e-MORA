@@ -206,6 +206,15 @@ function createApiRouter(db) {
     return respond(res, result);
   });
 
+  router.get('/gis/config', requireAuth, requirePermission('gis.view'), (_req, res) => {
+    const hasGoogleKey = Boolean(config.googleMapsApiKey);
+    return respond(res, {
+      provider: hasGoogleKey ? 'google_maps' : 'google_style_leaflet',
+      google_maps_api_key: hasGoogleKey ? config.googleMapsApiKey : null,
+      map_types: ['roadmap', 'satellite', 'hybrid', 'terrain'],
+    });
+  });
+
   router.get('/gis/geojson', requireAuth, requirePermission('gis.view'), (req, res, next) => {
     try {
       const geojson = getIncidentsGeoJson(db, req.user, req.query);

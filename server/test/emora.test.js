@@ -67,6 +67,8 @@ test('E-Mora Node.js full enterprise platform verification', async (t) => {
     assert.match(css, /#E62B34/);
     assert.match(css, /\.emora-forum-fab/);
     assert.match(css, /\.emora-mobile-chat-modal/);
+    assert.match(css, /\.emora-gm-search-wrap/);
+    assert.match(css, /\.emora-gm-layers-btn/);
 
     const forumJs = await (await fetch(`${srv.baseUrl}/js/forum-widget.js`)).text();
     assert.match(forumJs, /mountFloating/);
@@ -108,6 +110,12 @@ test('E-Mora Node.js full enterprise platform verification', async (t) => {
 
   await t.test('3. GIS geography precision tiers & 287 wards / 4,509 PUs payload', async () => {
     const { token: adminToken } = await login(srv.baseUrl, 'superadmin@emora.local');
+    const cfgRes = await fetch(`${srv.baseUrl}/api/v1/gis/config`, { headers: { Authorization: `Bearer ${adminToken}` } });
+    assert.equal(cfgRes.status, 200);
+    const cfgData = (await cfgRes.json()).data;
+    assert.ok(['google_style_leaflet', 'google_maps'].includes(cfgData.provider));
+    assert.deepEqual(cfgData.map_types, ['roadmap', 'satellite', 'hybrid', 'terrain']);
+
     const g = await fetch(`${srv.baseUrl}/api/v1/gis/geography`, { headers: { Authorization: `Bearer ${adminToken}` } });
     assert.equal(g.status, 200);
     const gData = (await g.json()).data;

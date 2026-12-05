@@ -479,3 +479,327 @@ table.apc-table td {
   justify-content: center;
   cursor: pointer;
 }
+
+/* Google Maps-Style GIS Stage & Chrome */
+.emora-gm-stage {
+  position: relative;
+  width: 100%;
+  height: 580px;
+  background: #EDF2F7;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.emora-gm-stage:fullscreen {
+  height: 100vh;
+  border-radius: 0;
+}
+
+.emora-gm-top-overlay {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  right: 68px;
+  z-index: 620;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.emora-gm-search-wrap {
+  pointer-events: auto;
+  width: 340px;
+  max-width: calc(100% - 12px);
+  background: #FFFFFF;
+  border-radius: 24px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+}
+
+.emora-gm-search-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 14px;
+}
+
+.emora-gm-search-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--apc-ink);
+  padding: 6px 0;
+}
+
+.emora-gm-search-clear {
+  border: 0;
+  background: transparent;
+  color: var(--apc-muted);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 999px;
+  display: none;
+}
+
+.emora-gm-search-clear.visible {
+  display: inline-flex;
+}
+
+.emora-gm-search-dropdown {
+  display: none;
+  max-height: 290px;
+  overflow-y: auto;
+  border-top: 1px solid var(--apc-border);
+  background: #FFFFFF;
+}
+
+.emora-gm-search-dropdown.open {
+  display: block;
+}
+
+.emora-gm-search-item {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid #F1F5F9;
+  background: #FFFFFF;
+  padding: 9px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.emora-gm-search-item:hover {
+  background: #F8FAFC;
+}
+
+.emora-gm-chips {
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 4px;
+}
+
+.emora-gm-chip {
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #FFFFFF;
+  color: var(--apc-ink);
+  border-radius: 999px;
+  padding: 7px 13px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.emora-gm-chip.active {
+  background: #ECF9F0;
+  color: var(--apc-green-deep);
+  border-color: var(--apc-green);
+}
+
+.emora-gm-chip.active-sos {
+  background: #FEF2F2;
+  color: var(--apc-red-deep);
+  border-color: var(--apc-red);
+}
+
+.emora-gm-layers-wrap {
+  position: absolute;
+  bottom: 20px;
+  left: 14px;
+  z-index: 620;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.emora-gm-layers-btn {
+  width: 68px;
+  height: 68px;
+  border-radius: 12px;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.28);
+  cursor: pointer;
+  padding: 0;
+  overflow: hidden;
+  position: relative;
+  background: #E2E8F0;
+}
+
+.emora-gm-layers-preview {
+  position: absolute;
+  inset: 0;
+}
+
+.emora-gm-layers-preview.mode-roadmap {
+  background: linear-gradient(135deg, #F8FAFC 0%, #E2E8F0 45%, #CBE6D5 46%, #E2E8F0 75%, #BAE6FD 100%);
+}
+.emora-gm-layers-preview.mode-satellite {
+  background: radial-gradient(circle at 30% 35%, #3F6212 0%, #1E3A2F 55%, #0F172A 100%);
+}
+.emora-gm-layers-preview.mode-hybrid {
+  background: linear-gradient(150deg, #1E3A2F 0%, #264B3A 60%, #0F172A 100%);
+}
+.emora-gm-layers-preview.mode-terrain {
+  background: linear-gradient(135deg, #ECFCCB 0%, #D9F99D 48%, #BBF7D0 50%, #FDE68A 100%);
+}
+
+.emora-gm-layers-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(180deg, transparent 0%, rgba(15, 23, 42, 0.85) 100%);
+  color: #FFFFFF;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 10px 4px 4px;
+  text-align: center;
+}
+
+.emora-gm-layers-menu {
+  display: none;
+  background: #FFFFFF;
+  border-radius: 14px;
+  padding: 8px;
+  gap: 8px;
+  box-shadow: 0 6px 22px rgba(15, 23, 42, 0.25);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.emora-gm-layers-menu.open {
+  display: flex;
+}
+
+.emora-gm-type-card {
+  border: 2px solid transparent;
+  background: transparent;
+  border-radius: 10px;
+  padding: 3px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--apc-ink);
+}
+
+.emora-gm-type-card.active {
+  border-color: var(--apc-blue-deep);
+  background: #ECF8FD;
+  color: #0C6382;
+}
+
+.emora-gm-type-thumb {
+  width: 50px;
+  height: 44px;
+  border-radius: 7px;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+}
+
+.emora-gm-controls-right {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 620;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.emora-gm-btn-group {
+  background: #FFFFFF;
+  border-radius: 10px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.24);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.emora-gm-icon-btn {
+  width: 38px;
+  height: 36px;
+  border: 0;
+  background: #FFFFFF;
+  color: #334155;
+  font-size: 18px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+.emora-gm-icon-btn:last-child {
+  border-bottom: 0;
+}
+
+.emora-gm-icon-btn:hover {
+  background: #F1F5F9;
+  color: var(--apc-ink);
+}
+
+.emora-gm-coords {
+  position: absolute;
+  bottom: 20px;
+  left: 94px;
+  z-index: 615;
+  background: rgba(255, 255, 255, 0.92);
+  color: #334155;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+  pointer-events: none;
+}
+
+.emora-gm-popup {
+  min-width: 228px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--apc-ink);
+}
+
+.emora-gm-directions-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: #1A73E8;
+  color: #FFFFFF !important;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.emora-gm-directions-btn:hover {
+  filter: brightness(0.92);
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 14px !important;
+  box-shadow: 0 8px 26px rgba(15, 23, 42, 0.22) !important;
+}

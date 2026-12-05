@@ -12,6 +12,7 @@ module.exports = {
   aiServiceUrl: process.env.EMORA_AI_URL || 'http://127.0.0.1:8090',
   aiServiceKey: process.env.EMORA_AI_KEY || 'emora-dev-ai-shared-secret',
   demoPassword: process.env.EMORA_DEMO_PASSWORD || 'Emora@2026!Secure',
+  googleMapsApiKey: (process.env.GOOGLE_MAPS_API_KEY || '').trim(),
   disclaimer: 'E-Mora — Internal Party Observation System • Non-Official Data (Not Affiliated with INEC)',
   organization: 'SecureNet Infrastructure Consult Limited',
   palette: {
