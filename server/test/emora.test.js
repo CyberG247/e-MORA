@@ -386,7 +386,17 @@ test('E-Mora Node.js full enterprise platform verification', async (t) => {
       ['ACCORD', 'ADC', 'APC', 'APM', 'NDC', 'NNPP', 'PDP'],
     );
     assert.equal(before.lga_breakdown.length, 27);
-    const apcBefore = before.parties.find((p) => p.code === 'APC').votes;
+    const byCode = Object.fromEntries(before.parties.map((p) => [p.code, p.votes]));
+    assert.deepEqual(byCode, {
+      APC: 4856980,
+      ADC: 2060890,
+      PDP: 1000780,
+      NDC: 978990,
+      NNPP: 877890,
+      APM: 230000,
+      ACCORD: 86000,
+    });
+    const apcBefore = byCode.APC;
 
     const { token: obsToken } = await login(srv.baseUrl, 'observer.dutse@emora.local');
     const subRes = await fetch(`${srv.baseUrl}/api/v1/result-documents`, {

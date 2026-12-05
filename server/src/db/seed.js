@@ -397,31 +397,87 @@ function seedPresentationData(db, ctx) {
   }
 
   // Non-Official Result Document Observations across 12 Jigawa LGAs on PUs id > 5 (leaving id=1 free for automated test)
-  const resSpecs = [
-    [0, 398, 376, '{"APC":225,"PDP":88,"ADC":14,"NDC":9,"NNPP":22,"APM":10,"ACCORD":8}', 0, null],
-    [1, 425, 402, '{"APC":238,"PDP":94,"ADC":16,"NDC":11,"NNPP":25,"APM":10,"ACCORD":8}', 0, null],
-    [2, 310, 290, '{"APC":176,"PDP":68,"ADC":11,"NDC":7,"NNPP":15,"APM":7,"ACCORD":6}', 0, null],
-    [3, 355, 338, '{"APC":204,"PDP":79,"ADC":13,"NDC":8,"NNPP":20,"APM":8,"ACCORD":6}', 0, null],
-    [4, 370, 354, '{"APC":206,"PDP":96,"ADC":12,"NDC":9,"NNPP":18,"APM":7,"ACCORD":6}', 1, 'Peer submission reported 365 valid votes; flagged for human verification.'],
-    [4, 370, 365, '{"APC":212,"PDP":101,"ADC":12,"NDC":9,"NNPP":18,"APM":7,"ACCORD":6}', 1, 'Peer submission reported 354 valid votes; flagged for human verification.'],
-    [5, 438, 418, '{"APC":252,"PDP":99,"ADC":16,"NDC":10,"NNPP":23,"APM":10,"ACCORD":8}', 0, null],
-    [6, 330, 312, '{"APC":188,"PDP":75,"ADC":11,"NDC":8,"NNPP":16,"APM":8,"ACCORD":6}', 0, null],
-    [7, 390, 371, '{"APC":221,"PDP":87,"ADC":14,"NDC":10,"NNPP":23,"APM":9,"ACCORD":7}', 0, null],
-    [8, 302, 284, '{"APC":170,"PDP":66,"ADC":11,"NDC":8,"NNPP":16,"APM":7,"ACCORD":6}', 0, null],
-    [9, 365, 348, '{"APC":211,"PDP":81,"ADC":13,"NDC":9,"NNPP":19,"APM":8,"ACCORD":7}', 0, null],
-    [10, 318, 300, '{"APC":182,"PDP":71,"ADC":11,"NDC":7,"NNPP":15,"APM":8,"ACCORD":6}', 0, null],
-    [11, 350, 332, '{"APC":201,"PDP":78,"ADC":12,"NDC":8,"NNPP":18,"APM":9,"ACCORD":6}', 0, null],
-  ];
-  for (let i = 0; i < resSpecs.length; i += 1) {
-    const [secIdx, acc, valid, tallies, flag, notes] = resSpecs[i];
-    const sec = sectors[secIdx % sectors.length];
-    const submitter = i === 5 ? sectors[3].user : sec.user;
-    if (!sec.wp?.pu_id || sec.wp.pu_id <= 5) continue;
-    const ts = new Date(Date.now() - (resSpecs.length - i) * 3 * 60000).toISOString();
-    db.prepare(`
-      INSERT INTO result_document_submissions (public_id, submitted_by_user_id, state_id, lga_id, ward_id, polling_unit_id, election_type, accredited_voters_observed, total_valid_votes_observed, party_tallies_json, verification_status, discrepancy_flag, discrepancy_notes, is_internal_non_official, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, 'governorship', ?, ?, ?, 'submitted', ?, ?, 1, ?)
-    `).run(crypto.randomUUID(), submitter.id, stateId, sec.lga.id, sec.wp.ward_id, sec.wp.pu_id, acc, valid, tallies, flag, notes, ts);
+  const targetPartyTotals = {
+    APC: 4856980,
+    ADC: 2060890,
+    PDP: 1000780,
+    NDC: 978990,
+    NNPP: 877890,
+    APM: 230000,
+    ACCORD: 86000,
+  };
+  const lgaWeights = [11, 10, 8, 9, 9, 10, 7, 9, 6, 8, 6, 7]; // sums to 100
+  const distSoFar = { APC: 0, ADC: 0, PDP: 0, NDC: 0, NNPP: 0, APM: 0, ACCORD: 0 };
+  const activeSectors = sectors.slice(0, 12).filter((s) => s.wp?.pu_id && s.wp.pu_id > 5);
+
+  const insertResultStmt = db.prepare(`
+    INSERT INTO result_document_submissions (public_id, submitted_by_user_id, state_id, lga_id, ward_id, polling_unit_id, election_type, accredited_voters_observed, total_valid_votes_observed, party_tallies_json, verification_status, discrepancy_flag, discrepancy_notes, is_internal_non_official, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, 'governorship', ?, ?, ?, 'submitted', ?, ?, 1, ?)
+  `);
+
+  for (let i = 0; i < activeSectors.length; i += 1) {
+    const sec = activeSectors[i];
+    const isLast = i === activeSectors.length - 1;
+    const weight = lgaWeights[i % lgaWeights.length];
+    const tallies = {};
+    let valid = 0;
+    for (const [code, target] of Object.entries(targetPartyTotals)) {
+      const share = isLast ? (target - distSoFar[code]) : Math.floor((target * weight) / 100);
+      distSoFar[code] += share;
+      tallies[code] = share;
+      valid += share;
+    }
+    const acc = Math.round(valid * 1.05);
+    const ts = new Date(Date.now() - (activeSectors.length - i) * 3 * 60000).toISOString();
+
+    // Insert an earlier conflicting peer submission before sector 4's authoritative row to demonstrate discrepancy review
+    if (i === 4) {
+      const peerTallies = { ...tallies, APC: tallies.APC - 15 };
+      const peerValid = valid - 15;
+      insertResultStmt.run(
+        crypto.randomUUID(),
+        sectors[3].user.id,
+        stateId,
+        sec.lga.id,
+        sec.wp.ward_id,
+        sec.wp.pu_id,
+        acc,
+        peerValid,
+        JSON.stringify(peerTallies),
+        1,
+        `Peer submission reported ${valid} valid votes; flagged for human verification.`,
+        new Date(Date.now() - (activeSectors.length - i + 1) * 3 * 60000).toISOString()
+      );
+      insertResultStmt.run(
+        crypto.randomUUID(),
+        sec.user.id,
+        stateId,
+        sec.lga.id,
+        sec.wp.ward_id,
+        sec.wp.pu_id,
+        acc,
+        valid,
+        JSON.stringify(tallies),
+        1,
+        `Peer submission reported ${peerValid} valid votes; flagged for human verification.`,
+        ts
+      );
+    } else {
+      insertResultStmt.run(
+        crypto.randomUUID(),
+        sec.user.id,
+        stateId,
+        sec.lga.id,
+        sec.wp.ward_id,
+        sec.wp.pu_id,
+        acc,
+        valid,
+        JSON.stringify(tallies),
+        0,
+        null,
+        ts
+      );
+    }
   }
 
   // 4 Verified Evidence Files
