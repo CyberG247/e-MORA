@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'screens/agents_forum_screen.dart';
@@ -20,15 +21,21 @@ import 'services/secure_key_store.dart';
 import 'state/app_controller.dart';
 import 'theme/emora_theme.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  const apiUrl = String.fromEnvironment(
-    'EMORA_API_URL',
-    defaultValue: 'http://10.0.2.2:8088',
-  );
+  const definedUrl = String.fromEnvironment('EMORA_API_URL');
+  final apiUrl = definedUrl.isNotEmpty
+      ? definedUrl
+      : (kIsWeb ? 'http://127.0.0.1:8088' : 'http://10.0.2.2:8088');
   final repo = OfflineQueueRepository(keyStore: FlutterSecureKeyStore());
+  await repo.load();
   final api = EmoraApiClient(baseUrl: apiUrl);
-  final controller = AppController(repository: repo, apiClient: api);
+  final controller = AppController(
+    repository: repo,
+    apiClient: api,
+    enableLivePolling: true,
+  );
+  await controller.hydrateFromVault();
   runApp(EmoraFieldApp(controller: controller));
 }
 

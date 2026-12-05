@@ -48,10 +48,66 @@ void main() {
           200,
         );
       }
-      if (req.url.path == '/api/v1/announcements') {
-        return http.Response(jsonEncode({'data': []}), 200);
+      if (req.url.path == '/api/v1/health') {
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'status': 'healthy',
+              'geography': {'lgas': 27, 'wards': 287, 'polling_units': 4509},
+            }
+          }),
+          200,
+        );
       }
-      if (req.url.path == '/api/v1/emergency-alerts') {
+      if (req.url.path == '/api/v1/sync/batch' && req.method == 'POST') {
+        final decoded = jsonDecode(req.body) as Map<String, dynamic>;
+        final items = (decoded['items'] as List<dynamic>? ?? []);
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'results': items
+                  .map((it) => {
+                        'client_uuid': (it as Map<String, dynamic>)['client_uuid'],
+                        'public_id': 'sync-mock-1',
+                      })
+                  .toList(),
+            }
+          }),
+          200,
+        );
+      }
+      if (req.url.path == '/api/v1/announcements') {
+        if (req.url.path == '/api/v1/health') {
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'status': 'healthy',
+              'geography': {'lgas': 27, 'wards': 287, 'polling_units': 4509},
+            }
+          }),
+          200,
+        );
+      }
+      if (req.url.path == '/api/v1/sync/batch' && req.method == 'POST') {
+        final decoded = jsonDecode(req.body) as Map<String, dynamic>;
+        final items = (decoded['items'] as List<dynamic>? ?? []);
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'results': items
+                  .map((it) => {
+                        'client_uuid': (it as Map<String, dynamic>)['client_uuid'],
+                        'public_id': 'sync-mock-1',
+                      })
+                  .toList(),
+            }
+          }),
+          200,
+        );
+      }
+      return http.Response(jsonEncode({'data': []}), 200);
+      }
+      if (req.url.path == '/api/v1/emergency-alerts' && req.method == 'POST') {
         return http.Response(
           jsonEncode({
             'data': {
@@ -153,7 +209,7 @@ void main() {
           200,
         );
       }
-      if (req.url.path == '/api/v1/emergency-alerts') {
+      if (req.url.path == '/api/v1/emergency-alerts' && req.method == 'POST') {
         final decoded = jsonDecode(req.body) as Map<String, dynamic>;
         sentEmergencyType = decoded['emergency_type'] as String?;
         return http.Response(
@@ -165,6 +221,37 @@ void main() {
           }),
           201,
         );
+      }
+      if (req.url.path == '/api/v1/emergency-alerts' && req.method == 'GET') {
+        if (req.url.path == '/api/v1/health') {
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'status': 'healthy',
+              'geography': {'lgas': 27, 'wards': 287, 'polling_units': 4509},
+            }
+          }),
+          200,
+        );
+      }
+      if (req.url.path == '/api/v1/sync/batch' && req.method == 'POST') {
+        final decoded = jsonDecode(req.body) as Map<String, dynamic>;
+        final items = (decoded['items'] as List<dynamic>? ?? []);
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'results': items
+                  .map((it) => {
+                        'client_uuid': (it as Map<String, dynamic>)['client_uuid'],
+                        'public_id': 'sync-mock-1',
+                      })
+                  .toList(),
+            }
+          }),
+          200,
+        );
+      }
+      return http.Response(jsonEncode({'data': []}), 200);
       }
       if (req.url.path == '/api/v1/forum/messages' && req.method == 'GET') {
         return http.Response(
@@ -218,6 +305,34 @@ void main() {
           201,
         );
       }
+      if (req.url.path == '/api/v1/health') {
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'status': 'healthy',
+              'geography': {'lgas': 27, 'wards': 287, 'polling_units': 4509},
+            }
+          }),
+          200,
+        );
+      }
+      if (req.url.path == '/api/v1/sync/batch' && req.method == 'POST') {
+        final decoded = jsonDecode(req.body) as Map<String, dynamic>;
+        final items = (decoded['items'] as List<dynamic>? ?? []);
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'results': items
+                  .map((it) => {
+                        'client_uuid': (it as Map<String, dynamic>)['client_uuid'],
+                        'public_id': 'sync-mock-1',
+                      })
+                  .toList(),
+            }
+          }),
+          200,
+        );
+      }
       return http.Response(jsonEncode({'data': []}), 200);
     });
 
@@ -233,6 +348,15 @@ void main() {
     );
 
     await tester.pumpWidget(EmoraFieldApp(controller: controller));
+    // Verify pre-login server connection tester works cleanly
+    await tester.ensureVisible(find.byKey(const Key('login_test_connection_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('login_test_connection_button')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Connected to E-Mora Server (27 LGAs, 287 Wards, 4509 PUs)'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('login_password_field')));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('login_password_field')), 'Emora@2026!Secure');
     await tester.tap(find.byKey(const Key('login_submit_button')));
     await tester.pumpAndSettle();
@@ -326,6 +450,34 @@ void main() {
           200,
         );
       }
+      if (req.url.path == '/api/v1/health') {
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'status': 'healthy',
+              'geography': {'lgas': 27, 'wards': 287, 'polling_units': 4509},
+            }
+          }),
+          200,
+        );
+      }
+      if (req.url.path == '/api/v1/sync/batch' && req.method == 'POST') {
+        final decoded = jsonDecode(req.body) as Map<String, dynamic>;
+        final items = (decoded['items'] as List<dynamic>? ?? []);
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'results': items
+                  .map((it) => {
+                        'client_uuid': (it as Map<String, dynamic>)['client_uuid'],
+                        'public_id': 'sync-mock-1',
+                      })
+                  .toList(),
+            }
+          }),
+          200,
+        );
+      }
       if (req.url.path == '/api/v1/result-documents' && req.method == 'POST') {
         postedResultPayload = jsonDecode(req.body) as Map<String, dynamic>;
         return http.Response(
@@ -337,6 +489,34 @@ void main() {
             }
           }),
           201,
+        );
+      }
+      if (req.url.path == '/api/v1/health') {
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'status': 'healthy',
+              'geography': {'lgas': 27, 'wards': 287, 'polling_units': 4509},
+            }
+          }),
+          200,
+        );
+      }
+      if (req.url.path == '/api/v1/sync/batch' && req.method == 'POST') {
+        final decoded = jsonDecode(req.body) as Map<String, dynamic>;
+        final items = (decoded['items'] as List<dynamic>? ?? []);
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'results': items
+                  .map((it) => {
+                        'client_uuid': (it as Map<String, dynamic>)['client_uuid'],
+                        'public_id': 'sync-mock-1',
+                      })
+                  .toList(),
+            }
+          }),
+          200,
         );
       }
       return http.Response(jsonEncode({'data': []}), 200);
@@ -354,6 +534,15 @@ void main() {
     );
 
     await tester.pumpWidget(EmoraFieldApp(controller: controller));
+    // Verify pre-login server connection tester works cleanly
+    await tester.ensureVisible(find.byKey(const Key('login_test_connection_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('login_test_connection_button')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Connected to E-Mora Server (27 LGAs, 287 Wards, 4509 PUs)'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('login_password_field')));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('login_password_field')), 'Emora@2026!Secure');
     await tester.tap(find.byKey(const Key('login_submit_button')));
     await tester.pumpAndSettle();
@@ -398,5 +587,21 @@ void main() {
     expect(postedResultPayload!['total_valid_votes_observed'], 90);
     expect(controller.resultSubmissions.length, 1);
     expect(controller.resultSubmissions.first.syncState, SyncState.synced);
+
+    // Offline EC8A submission queues locally and syncs upon reconnect
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    controller.toggleConnectivity(false);
+    await tester.tap(find.byKey(const Key('submit_result_button')));
+    await tester.pumpAndSettle();
+    expect(controller.resultSubmissions.length, 2);
+    expect(controller.resultSubmissions.first.syncState, SyncState.queued);
+    expect(controller.pendingQueueCount, 1);
+
+    controller.toggleConnectivity(true);
+    final summary = await controller.syncNow();
+    expect(summary?.resultsSynced, 1);
+    expect(controller.resultSubmissions.first.syncState, SyncState.synced);
+    expect(controller.pendingQueueCount, 0);
   });
 }

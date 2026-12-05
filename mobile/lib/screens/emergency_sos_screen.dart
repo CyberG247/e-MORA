@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../state/app_controller.dart';
 import '../theme/emora_theme.dart';
@@ -32,12 +33,21 @@ class _EmergencySosScreenState extends State<EmergencySosScreen> {
   bool _gpsConsent = false;
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      widget.controller.loadMyEmergencyAlerts();
+    });
+  }
+
+  @override
   void dispose() {
     _descCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _sendSos() async {
+    HapticFeedback.heavyImpact();
     await widget.controller.triggerEmergencySos(
       emergencyType: _selectedType,
       emergencyLabel: _types[_selectedType]!,
@@ -46,6 +56,7 @@ class _EmergencySosScreenState extends State<EmergencySosScreen> {
       latitude: _gpsConsent ? 11.7562 : null,
       longitude: _gpsConsent ? 9.3389 : null,
     );
+    await widget.controller.loadMyEmergencyAlerts();
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -168,6 +179,80 @@ class _EmergencySosScreenState extends State<EmergencySosScreen> {
             ),
           ),
         ),
+        const SizedBox(height: 16),
+        if (widget.controller.myEmergencyAlerts.isNotEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'My Recent SOS Alerts',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                      color: EmoraPalette.deepForest,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  ...widget.controller.myEmergencyAlerts.take(5).map((a) {
+                    final active = a['status'] == 'active';
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 5),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${a['reference_code'] ?? 'SOS'} • ${a['type_label'] ?? a['emergency_type'] ?? 'Emergency'}',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12.5,
+                                  ),
+                                ),
+                                Text(
+                                  '${a['lga_name'] ?? 'Jigawa'} / ${a['ward_name'] ?? ''}',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: Colors.black54,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: active
+                                  ? const Color(0xFFFEF2F2)
+                                  : const Color(0xFFECF9F0),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              active ? 'ACTIVE' : 'ACKNOWLEDGED',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: active
+                                    ? EmoraPalette.criticalCrimson
+                                    : EmoraPalette.deepForest,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );

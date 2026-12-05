@@ -12,6 +12,7 @@ class AppController extends ChangeNotifier {
     required OfflineQueueRepository repository,
     required EmoraApiClient apiClient,
     bool offlineModeDefault = false,
+    this.enableLivePolling = false,
   })  : _repo = repository,
         _api = apiClient,
         _sync = SyncEngine(repository: repository, apiClient: apiClient),
@@ -21,6 +22,7 @@ class AppController extends ChangeNotifier {
   final EmoraApiClient _api;
   final SyncEngine _sync;
   final Uuid _uuid = const Uuid();
+  final bool enableLivePolling;
 
   bool isOnline;
   bool isBusy = false;
@@ -28,7 +30,7 @@ class AppController extends ChangeNotifier {
   ObserverAssignment? assignment;
   List<ForumMessage> forumMessages = [];
   bool forumCanPost = true;
-  List<LocalResultSubmission> resultSubmissions = [];
+  List<Map<String, dynamic>> myEmergencyAlerts = [];
   List<PollingChecklistItem> checklistItems = _defaultChecklist();
 
   static List<PollingChecklistItem> _defaultChecklist() => const [
@@ -71,10 +73,58 @@ class AppController extends ChangeNotifier {
       ];
 
   String get serverBaseUrl => _api.baseUrl;
-  void updateServerBaseUrl(String url) {
+  Future<void> updateServerBaseUrl(String url) async {
     _api.updateBaseUrl(url);
+    await _repo.saveServerUrl(_api.baseUrl);
     statusMessage = 'Server URL updated to ${_api.baseUrl}';
     notifyListeners();
+  }
+
+  Future<String> testServerConnection() async {
+    try {
+      final data = await _api.checkHealth();
+      final geo = data['geography'] as Map<String, dynamic>?;
+      final lgas = geo?['lgas'] ?? 27;
+      final wards = geo?['wards'] ?? 287;
+      final pus = geo?['polling_units'] ?? 4509;
+      return 'Connected to E-Mora Server ($lgas LGAs, $wards Wards, $pus PUs)';
+    } catch (e) {
+      return 'Connection failed (${_api.baseUrl}): $e';
+    }
+  }
+
+  Future<void> hydrateFromVault() async {
+    final savedUrl = _repo.savedServerUrl;
+    if (savedUrl != null && savedUrl.isNotEmpty) {
+      _api.updateBaseUrl(savedUrl);
+    }
+    final doneKeys = _repo.completedChecklistKeys;
+    if (doneKeys.isNotEmpty) {
+      checklistItems = checklistItems
+          .map((item) => doneKeys.contains(item.key)
+              ? item.copyWith(completed: true)
+              : item)
+          .toList();
+    }
+    if (isAuthenticated && isOnline) {
+      try {
+        assignment = await _api.fetchMyAssignment(session!.token);
+        final remoteNotices = await _api.fetchAnnouncements(session!.token);
+        if (remoteNotices.isNotEmpty) {
+          notifications = remoteNotices;
+        }
+        await loadMyEmergencyAlerts();
+      } catch (_) {}
+    }
+    notifyListeners();
+  }
+
+  Future<void> loadMyEmergencyAlerts() async {
+    if (!isAuthenticated || !isOnline) return;
+    try {
+      myEmergencyAlerts = await _api.fetchMyEmergencyAlerts(session!.token);
+      notifyListeners();
+    } catch (_) {}
   }
 
   int get completedChecklistCount =>
@@ -96,11 +146,13 @@ class AppController extends ChangeNotifier {
   List<LocalObservation> get observations => _repo.observations;
   List<LocalIncident> get incidents => _repo.incidents;
   List<PendingEvidenceUpload> get evidenceQueue => _repo.evidenceQueue;
+  List<LocalResultSubmission> get resultSubmissions => _repo.resultSubmissions;
 
   int get pendingQueueCount =>
       observations.where((o) => o.syncState != SyncState.synced).length +
       incidents.where((i) => i.syncState != SyncState.synced).length +
-      evidenceQueue.where((e) => e.syncState != SyncState.synced).length;
+      evidenceQueue.where((e) => e.syncState != SyncState.synced).length +
+      resultSubmissions.where((r) => r.syncState != SyncState.synced).length;
 
   Future<bool> login({
     required String email,
@@ -313,7 +365,7 @@ class AppController extends ChangeNotifier {
 
     final summary = await _sync.synchronize(session!.token);
     statusMessage =
-        'Synced ${summary.observationsSynced} obs, ${summary.incidentsSynced} incidents, ${summary.evidenceUploaded} files (${summary.failures} failed).';
+        'Synced ${summary.observationsSynced} obs, ${summary.incidentsSynced} incidents, ${summary.evidenceUploaded} files, ${summary.resultsSynced} EC8A (${summary.failures} failed).';
     isBusy = false;
     notifyListeners();
     return summary;
@@ -335,6 +387,9 @@ class AppController extends ChangeNotifier {
       completedAt: nextState ? DateTime.now().toUtc() : null,
     );
     checklistItems = updated;
+    await _repo.saveCompletedChecklistKeys(
+      checklistItems.where((c) => c.completed).map((c) => c.key).toSet(),
+    );
     notifyListeners();
 
     if (nextState) {
@@ -371,6 +426,7 @@ class AppController extends ChangeNotifier {
       submittedAt: DateTime.now().toUtc(),
       syncState: SyncState.queued,
     );
+    await _repo.enqueueResultSubmission(item);
 
     if (isOnline && isAuthenticated) {
       isBusy = true;
@@ -382,22 +438,12 @@ class AppController extends ChangeNotifier {
         );
         final discrepancy = (serverRow['discrepancy_flag'] ?? 0) == 1 ||
             serverRow['discrepancy_flag'] == true;
-        item = LocalResultSubmission(
-          clientUuid: item.clientUuid,
-          pollingUnitId: item.pollingUnitId,
-          electionType: item.electionType,
-          accreditedVotersObserved: item.accreditedVotersObserved,
-          apcVotes: item.apcVotes,
-          pdpVotes: item.pdpVotes,
-          nnppVotes: item.nnppVotes,
-          lpVotes: item.lpVotes,
-          otherVotes: item.otherVotes,
-          submittedAt: item.submittedAt,
+        item = item.copyWith(
           syncState: SyncState.synced,
           discrepancyFlag: discrepancy,
           discrepancyNotes: serverRow['discrepancy_notes'] as String?,
         );
-        resultSubmissions = [item, ...resultSubmissions];
+        await _repo.updateResultSubmission(item);
         statusMessage = discrepancy
             ? 'Result Sheet synced — Discrepancy flagged for human Control Room review.'
             : 'Internal Non-Official Result Sheet (Form EC8A) synced cleanly.';
@@ -409,7 +455,6 @@ class AppController extends ChangeNotifier {
       }
     }
 
-    resultSubmissions = [item, ...resultSubmissions];
     statusMessage = 'Offline: Result Sheet queued locally for Control Room review.';
     notifyListeners();
     return false;
@@ -464,7 +509,7 @@ class AppController extends ChangeNotifier {
     }
     await _repo.clearAll();
     assignment = null;
-    resultSubmissions = [];
+    myEmergencyAlerts = [];
     checklistItems = _defaultChecklist();
     statusMessage = 'Session terminated and local encrypted cache wiped.';
     notifyListeners();

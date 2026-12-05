@@ -543,4 +543,61 @@ class LocalResultSubmission {
           'OTHERS': otherVotes,
         },
       };
+
+  LocalResultSubmission copyWith({
+    SyncState? syncState,
+    bool? discrepancyFlag,
+    String? discrepancyNotes,
+  }) =>
+      LocalResultSubmission(
+        clientUuid: clientUuid,
+        pollingUnitId: pollingUnitId,
+        electionType: electionType,
+        accreditedVotersObserved: accreditedVotersObserved,
+        apcVotes: apcVotes,
+        pdpVotes: pdpVotes,
+        nnppVotes: nnppVotes,
+        lpVotes: lpVotes,
+        otherVotes: otherVotes,
+        submittedAt: submittedAt,
+        syncState: syncState ?? this.syncState,
+        discrepancyFlag: discrepancyFlag ?? this.discrepancyFlag,
+        discrepancyNotes: discrepancyNotes ?? this.discrepancyNotes,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'client_uuid': clientUuid,
+        'polling_unit_id': pollingUnitId,
+        'election_type': electionType,
+        'accredited_voters_observed': accreditedVotersObserved,
+        'apc_votes': apcVotes,
+        'pdp_votes': pdpVotes,
+        'nnpp_votes': nnppVotes,
+        'lp_votes': lpVotes,
+        'other_votes': otherVotes,
+        'submitted_at': submittedAt.toIso8601String(),
+        'sync_state': syncState.name,
+        'discrepancy_flag': discrepancyFlag,
+        'discrepancy_notes': discrepancyNotes,
+      };
+
+  factory LocalResultSubmission.fromJson(Map<String, dynamic> json) =>
+      LocalResultSubmission(
+        clientUuid: json['client_uuid'] as String,
+        pollingUnitId: (json['polling_unit_id'] ?? 10) as int,
+        electionType: (json['election_type'] ?? 'governorship') as String,
+        accreditedVotersObserved:
+            (json['accredited_voters_observed'] ?? 0) as int,
+        apcVotes: (json['apc_votes'] ?? 0) as int,
+        pdpVotes: (json['pdp_votes'] ?? 0) as int,
+        nnppVotes: (json['nnpp_votes'] ?? 0) as int,
+        lpVotes: (json['lp_votes'] ?? 0) as int,
+        otherVotes: (json['other_votes'] ?? 0) as int,
+        submittedAt: DateTime.parse(json['submitted_at'] as String),
+        syncState: SyncState.values.byName(
+          (json['sync_state'] ?? 'queued') as String,
+        ),
+        discrepancyFlag: (json['discrepancy_flag'] ?? false) as bool,
+        discrepancyNotes: json['discrepancy_notes'] as String?,
+      );
 }

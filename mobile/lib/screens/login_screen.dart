@@ -16,13 +16,33 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailCtrl = TextEditingController(text: 'observer.dutse@emora.local');
   final _passwordCtrl = TextEditingController();
   final _mfaCtrl = TextEditingController();
+  late final TextEditingController _serverUrlCtrl;
+  String? _connectionStatus;
+  bool _connectionOk = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _serverUrlCtrl = TextEditingController(text: widget.controller.serverBaseUrl);
+  }
 
   @override
   void dispose() {
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
     _mfaCtrl.dispose();
+    _serverUrlCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _testConnection() async {
+    await widget.controller.updateServerBaseUrl(_serverUrlCtrl.text);
+    final res = await widget.controller.testServerConnection();
+    if (!mounted) return;
+    setState(() {
+      _connectionStatus = res;
+      _connectionOk = res.startsWith('Connected');
+    });
   }
 
   @override
@@ -168,6 +188,74 @@ class _LoginScreenState extends State<LoginScreen> {
                                       color: EmoraPalette.crispWhite)
                                   : const Text('Sign In to Field Console'),
                             ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Text(
+                              'Control Room Server Endpoint',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 13,
+                                color: EmoraPalette.deepForest,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            TextField(
+                              key: const Key('login_server_url_field'),
+                              controller: _serverUrlCtrl,
+                              decoration: const InputDecoration(
+                                labelText: 'API Base URL',
+                                border: OutlineInputBorder(),
+                                isDense: true,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              children: [
+                                ActionChip(
+                                  label: const Text('Emulator 10.0.2.2'),
+                                  onPressed: () {
+                                    _serverUrlCtrl.text = 'http://10.0.2.2:8088';
+                                  },
+                                ),
+                                ActionChip(
+                                  label: const Text('Local 127.0.0.1'),
+                                  onPressed: () {
+                                    _serverUrlCtrl.text = 'http://127.0.0.1:8088';
+                                  },
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            OutlinedButton.icon(
+                              key: const Key('login_test_connection_button'),
+                              onPressed: _testConnection,
+                              icon: const Icon(Icons.wifi_tethering),
+                              label: const Text('Test Server Connection'),
+                            ),
+                            if (_connectionStatus != null) ...[
+                              const SizedBox(height: 8),
+                              Text(
+                                _connectionStatus!,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: _connectionOk
+                                      ? EmoraPalette.deepForest
+                                      : EmoraPalette.criticalCrimson,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),

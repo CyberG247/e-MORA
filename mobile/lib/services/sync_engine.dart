@@ -8,12 +8,14 @@ class SyncSummary {
     required this.incidentsSynced,
     required this.evidenceUploaded,
     required this.failures,
+    this.resultsSynced = 0,
   });
 
   final int observationsSynced;
   final int incidentsSynced;
   final int evidenceUploaded;
   final int failures;
+  final int resultsSynced;
 }
 
 class SyncEngine {
@@ -126,11 +128,39 @@ class SyncEngine {
       }
     }
 
+    var resultsSynced = 0;
+    final pendingResults = _repo.resultSubmissions
+        .where((r) => r.syncState != SyncState.synced)
+        .toList();
+    for (final sub in pendingResults) {
+      try {
+        final serverRow = await _api.submitResultDocument(
+          token: token,
+          submission: sub,
+        );
+        final discrepancy = (serverRow['discrepancy_flag'] ?? 0) == 1 ||
+            serverRow['discrepancy_flag'] == true;
+        await _repo.updateResultSubmission(sub.copyWith(
+          syncState: SyncState.synced,
+          discrepancyFlag: discrepancy,
+          discrepancyNotes: serverRow['discrepancy_notes'] as String?,
+        ));
+        resultsSynced++;
+      } catch (e) {
+        failures++;
+        await _repo.updateResultSubmission(sub.copyWith(
+          syncState: SyncState.failed,
+          discrepancyNotes: e.toString(),
+        ));
+      }
+    }
+
     return SyncSummary(
       observationsSynced: obsSynced,
       incidentsSynced: incSynced,
       evidenceUploaded: evUploaded,
       failures: failures,
+      resultsSynced: resultsSynced,
     );
   }
 }

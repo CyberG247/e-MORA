@@ -20,6 +20,8 @@ class EmoraApiClient {
     http.Client? httpClient,
   }) : _client = httpClient ?? http.Client();
 
+  static const Duration _timeout = Duration(seconds: 15);
+
   String baseUrl;
   final http.Client _client;
 
@@ -38,24 +40,37 @@ class EmoraApiClient {
         if (token != null) 'Authorization': 'Bearer $token',
       };
 
+  Future<Map<String, dynamic>> checkHealth() async {
+    final res = await _client
+        .get(_uri('/api/v1/health'), headers: _headers())
+        .timeout(_timeout);
+    if (res.statusCode != 200) {
+      throw ApiException(res.statusCode, _extractMessage(res.body));
+    }
+    return (jsonDecode(res.body) as Map<String, dynamic>)['data']
+        as Map<String, dynamic>;
+  }
+
   Future<ObserverSession> login({
     required String email,
     required String password,
     String? mfaCode,
     String deviceIdentifier = 'android-field-device',
   }) async {
-    final res = await _client.post(
-      _uri('/api/v1/auth/login'),
-      headers: _headers(),
-      body: jsonEncode({
-        'email': email,
-        'password': password,
-        if (mfaCode != null && mfaCode.isNotEmpty) 'mfa_code': mfaCode,
-        'device_identifier': deviceIdentifier,
-        'device_name': 'E-Mora Android Field App',
-        'platform': 'android',
-      }),
-    );
+    final res = await _client
+        .post(
+          _uri('/api/v1/auth/login'),
+          headers: _headers(),
+          body: jsonEncode({
+            'email': email,
+            'password': password,
+            if (mfaCode != null && mfaCode.isNotEmpty) 'mfa_code': mfaCode,
+            'device_identifier': deviceIdentifier,
+            'device_name': 'E-Mora Android Field App',
+            'platform': 'android',
+          }),
+        )
+        .timeout(_timeout);
 
     if (res.statusCode != 200) {
       throw ApiException(res.statusCode, _extractMessage(res.body));
@@ -78,14 +93,15 @@ class EmoraApiClient {
   }
 
   Future<void> logout(String token) async {
-    await _client.post(_uri('/api/v1/auth/logout'), headers: _headers(token));
+    await _client
+        .post(_uri('/api/v1/auth/logout'), headers: _headers(token))
+        .timeout(_timeout);
   }
 
   Future<ObserverAssignment?> fetchMyAssignment(String token) async {
-    final res = await _client.get(
-      _uri('/api/v1/observers/my-assignment'),
-      headers: _headers(token),
-    );
+    final res = await _client
+        .get(_uri('/api/v1/observers/my-assignment'), headers: _headers(token))
+        .timeout(_timeout);
     if (res.statusCode != 200) {
       throw ApiException(res.statusCode, _extractMessage(res.body));
     }
@@ -99,14 +115,16 @@ class EmoraApiClient {
     required String entityType,
     required List<Map<String, dynamic>> items,
   }) async {
-    final res = await _client.post(
-      _uri('/api/v1/sync/batch'),
-      headers: _headers(token),
-      body: jsonEncode({
-        'entity_type': entityType,
-        'items': items,
-      }),
-    );
+    final res = await _client
+        .post(
+          _uri('/api/v1/sync/batch'),
+          headers: _headers(token),
+          body: jsonEncode({
+            'entity_type': entityType,
+            'items': items,
+          }),
+        )
+        .timeout(_timeout);
 
     if (res.statusCode != 200) {
       throw ApiException(res.statusCode, _extractMessage(res.body));
@@ -131,8 +149,8 @@ class EmoraApiClient {
       filename: evidence.filename,
     ));
 
-    final streamed = await _client.send(req);
-    final res = await http.Response.fromStream(streamed);
+    final streamed = await _client.send(req).timeout(_timeout);
+    final res = await http.Response.fromStream(streamed).timeout(_timeout);
     if (res.statusCode != 201 && res.statusCode != 200) {
       throw ApiException(res.statusCode, _extractMessage(res.body));
     }
@@ -149,20 +167,24 @@ class EmoraApiClient {
     double? latitude,
     double? longitude,
   }) async {
-    final res = await _client.post(
-      _uri('/api/v1/emergency-alerts'),
-      headers: _headers(token),
-      body: jsonEncode({
-        'client_uuid': clientUuid,
-        'emergency_type': emergencyType,
-        if (description != null && description.isNotEmpty)
-          'description': description,
-        'location_consent_granted': locationConsentGranted,
-        if (locationConsentGranted && latitude != null) 'latitude': latitude,
-        if (locationConsentGranted && longitude != null) 'longitude': longitude,
-        'original_reported_at': DateTime.now().toUtc().toIso8601String(),
-      }),
-    );
+    final res = await _client
+        .post(
+          _uri('/api/v1/emergency-alerts'),
+          headers: _headers(token),
+          body: jsonEncode({
+            'client_uuid': clientUuid,
+            'emergency_type': emergencyType,
+            if (description != null && description.isNotEmpty)
+              'description': description,
+            'location_consent_granted': locationConsentGranted,
+            if (locationConsentGranted && latitude != null)
+              'latitude': latitude,
+            if (locationConsentGranted && longitude != null)
+              'longitude': longitude,
+            'original_reported_at': DateTime.now().toUtc().toIso8601String(),
+          }),
+        )
+        .timeout(_timeout);
 
     if (res.statusCode != 201 && res.statusCode != 200) {
       throw ApiException(res.statusCode, _extractMessage(res.body));
@@ -180,8 +202,9 @@ class EmoraApiClient {
     final query = <String, String>{};
     if (topic != null && topic.isNotEmpty) query['topic'] = topic;
     if (afterId != null && afterId > 0) query['after_id'] = '$afterId';
-    final uri = _uri('/api/v1/forum/messages').replace(queryParameters: query.isEmpty ? null : query);
-    final res = await _client.get(uri, headers: _headers(token));
+    final uri = _uri('/api/v1/forum/messages')
+        .replace(queryParameters: query.isEmpty ? null : query);
+    final res = await _client.get(uri, headers: _headers(token)).timeout(_timeout);
     if (res.statusCode != 200) {
       throw ApiException(res.statusCode, _extractMessage(res.body));
     }
@@ -195,15 +218,17 @@ class EmoraApiClient {
     String topic = 'general',
     int? replyToMessageId,
   }) async {
-    final res = await _client.post(
-      _uri('/api/v1/forum/messages'),
-      headers: _headers(token),
-      body: jsonEncode({
-        'body': body,
-        'topic': topic,
-        'reply_to_message_id': ?replyToMessageId,
-      }),
-    );
+    final res = await _client
+        .post(
+          _uri('/api/v1/forum/messages'),
+          headers: _headers(token),
+          body: jsonEncode({
+            'body': body,
+            'topic': topic,
+            'reply_to_message_id': ?replyToMessageId,
+          }),
+        )
+        .timeout(_timeout);
     if (res.statusCode != 201 && res.statusCode != 200) {
       throw ApiException(res.statusCode, _extractMessage(res.body));
     }
@@ -216,11 +241,13 @@ class EmoraApiClient {
     required String token,
     required LocalResultSubmission submission,
   }) async {
-    final res = await _client.post(
-      _uri('/api/v1/result-documents'),
-      headers: _headers(token),
-      body: jsonEncode(submission.toApiPayload()),
-    );
+    final res = await _client
+        .post(
+          _uri('/api/v1/result-documents'),
+          headers: _headers(token),
+          body: jsonEncode(submission.toApiPayload()),
+        )
+        .timeout(_timeout);
     if (res.statusCode != 201 && res.statusCode != 200) {
       throw ApiException(res.statusCode, _extractMessage(res.body));
     }
@@ -229,10 +256,9 @@ class EmoraApiClient {
   }
 
   Future<List<Map<String, dynamic>>> fetchMyEmergencyAlerts(String token) async {
-    final res = await _client.get(
-      _uri('/api/v1/emergency-alerts?mine=1'),
-      headers: _headers(token),
-    );
+    final res = await _client
+        .get(_uri('/api/v1/emergency-alerts?mine=1'), headers: _headers(token))
+        .timeout(_timeout);
     if (res.statusCode != 200) return [];
     final list = ((jsonDecode(res.body) as Map<String, dynamic>)['data'] ?? [])
         as List<dynamic>;
@@ -240,10 +266,9 @@ class EmoraApiClient {
   }
 
   Future<List<AppNotification>> fetchAnnouncements(String token) async {
-    final res = await _client.get(
-      _uri('/api/v1/announcements'),
-      headers: _headers(token),
-    );
+    final res = await _client
+        .get(_uri('/api/v1/announcements'), headers: _headers(token))
+        .timeout(_timeout);
     if (res.statusCode != 200) {
       return [];
     }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models/field_models.dart';
@@ -29,6 +31,7 @@ class _AgentsForumScreenState extends State<AgentsForumScreen> {
 
   ForumMessage? _replyTo;
   final _msgCtrl = TextEditingController();
+  Timer? _pollTimer;
 
   @override
   void initState() {
@@ -36,10 +39,18 @@ class _AgentsForumScreenState extends State<AgentsForumScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.controller.loadForumMessages();
     });
+    if (widget.controller.enableLivePolling) {
+      _pollTimer = Timer.periodic(const Duration(seconds: 6), (_) {
+        if (mounted && widget.controller.isOnline) {
+          widget.controller.loadForumMessages();
+        }
+      });
+    }
   }
 
   @override
   void dispose() {
+    _pollTimer?.cancel();
     _msgCtrl.dispose();
     super.dispose();
   }
