@@ -568,6 +568,7 @@ function createApiRouter(db) {
     let accepted = 0;
     let deduplicated = 0;
     let rejected = 0;
+    const results = [];
 
     if (entityType === 'observations') {
       if (!hasPermission(req.user, 'observations.create')) return res.status(403).json({ message: 'Forbidden' });
@@ -576,6 +577,12 @@ function createApiRouter(db) {
           const r = createObservation(db, req.user, item);
           if (r.deduplicated) deduplicated += 1;
           else accepted += 1;
+          results.push({
+            client_uuid: r.observation.client_uuid,
+            public_id: r.observation.public_id,
+            deduplicated: r.deduplicated,
+            status: 'synced',
+          });
         } catch (_) {
           rejected += 1;
         }
@@ -587,6 +594,13 @@ function createApiRouter(db) {
           const r = createIncident(db, req.user, item);
           if (r.deduplicated) deduplicated += 1;
           else accepted += 1;
+          results.push({
+            client_uuid: r.incident.client_uuid,
+            public_id: r.incident.public_id,
+            reference_code: r.incident.reference_code,
+            deduplicated: r.deduplicated,
+            status: 'synced',
+          });
         } catch (_) {
           rejected += 1;
         }
@@ -601,6 +615,7 @@ function createApiRouter(db) {
       items_accepted: accepted,
       items_deduplicated: deduplicated,
       items_rejected: rejected,
+      results,
     });
   });
 

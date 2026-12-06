@@ -240,6 +240,51 @@
 
       <!-- Observations -->
       <section id="tab-observations" class="cr-tab">
+        <div class="apc-card" style="margin-bottom:16px;border-top:4px solid #3BA656;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+            <div>
+              <h2 style="margin:0;font-size:19px;">Submit Field Observation</h2>
+              <div style="font-size:12px;color:#526071;">Log immutable polling unit process, opening time, queue, or materials arrival observations.</div>
+            </div>
+            <span class="apc-pill apc-pill-green">Non-Official Field Log</span>
+          </div>
+          <form id="obs-submit-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;align-items:end;">
+            <div>
+              <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:4px;">LGA (Jigawa)</label>
+              <select id="obs-lga-select" class="apc-select"></select>
+            </div>
+            <div>
+              <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:4px;">Polling Unit</label>
+              <select id="obs-pu-select" class="apc-select"></select>
+            </div>
+            <div>
+              <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:4px;">Category</label>
+              <select id="obs-category" class="apc-select">
+                <option value="process_observation">Process Observation</option>
+                <option value="opening_time">Opening Time</option>
+                <option value="queue_status">Queue &amp; Crowd</option>
+                <option value="materials_arrival">Materials Arrival</option>
+              </select>
+            </div>
+            <div>
+              <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:4px;">Urgency Level</label>
+              <select id="obs-urgency" class="apc-select">
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+                <option value="critical">Critical</option>
+              </select>
+            </div>
+            <div style="grid-column:1 / -1;">
+              <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:4px;">Observation Description</label>
+              <textarea id="obs-description" rows="2" class="apc-textarea" placeholder="Describe observed polling unit activity..." required></textarea>
+            </div>
+            <div>
+              <button id="obs-submit-btn" type="submit" class="apc-btn apc-btn-green">Submit Observation</button>
+            </div>
+          </form>
+          <div id="obs-submit-status" style="margin-top:8px;font-size:12.5px;font-weight:700;"></div>
+        </div>
         <div class="apc-card">
           <h2 style="margin:0 0 12px;font-size:20px;">Field Observations</h2>
           <div id="observations-table-wrap"></div>

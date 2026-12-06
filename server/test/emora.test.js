@@ -179,6 +179,29 @@ test('E-Mora Node.js full enterprise platform verification', async (t) => {
     const syncData = (await syncRes.json()).data;
     assert.equal(syncData.items_accepted, 1);
     assert.equal(syncData.items_deduplicated, 1);
+    assert.ok(Array.isArray(syncData.results));
+    assert.equal(syncData.results.length, 2);
+    assert.equal(syncData.results[0].client_uuid, clientUuid);
+    assert.ok(syncData.results[0].public_id);
+    assert.equal(syncData.results[0].status, 'synced');
+
+    // Direct observation submission & listing check
+    const directObsRes = await fetch(`${srv.baseUrl}/api/v1/observations`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${obsToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        category: 'queue_status',
+        urgency: 'medium',
+        description: 'Queue moving steadily outside polling booth.',
+      }),
+    });
+    assert.equal(directObsRes.status, 201);
+    const listObsRes = await fetch(`${srv.baseUrl}/api/v1/observations`, {
+      headers: { Authorization: `Bearer ${obsToken}` },
+    });
+    assert.equal(listObsRes.status, 200);
+    const obsRows = (await listObsRes.json()).data;
+    assert.ok(obsRows.some((o) => o.description === 'Queue moving steadily outside polling booth.'));
 
     const { token: dutseToken } = await login(srv.baseUrl, 'dutse.coord@emora.local');
     const incRes = await fetch(`${srv.baseUrl}/api/v1/incidents`, {

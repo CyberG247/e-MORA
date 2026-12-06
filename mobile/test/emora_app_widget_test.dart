@@ -778,4 +778,99 @@ void main() {
     expect(find.textContaining('Valid: 9,898,777,646 (APC 9,898,777,646)'), findsOneWidget);
     expect(find.textContaining('Accredited: 670,879,000,000'), findsOneWidget);
   });
+
+  testWidgets('SubmitObservationScreen validates short descriptions and syncs valid observations cleanly', (tester) async {
+    final mockHttp = MockClient((req) async {
+      if (req.url.path == '/api/v1/auth/login') {
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'token': 'sanctum-token-obs',
+              'user': {
+                'public_id': 'user-uuid-obs',
+                'name': 'Ibrahim Field Observer',
+                'email': 'observer.dutse@emora.local',
+                'assigned_state_id': 1,
+                'assigned_lga_id': 6,
+                'assigned_ward_id': 11,
+                'assigned_polling_unit_id': 10,
+              }
+            }
+          }),
+          200,
+        );
+      }
+      if (req.url.path == '/api/v1/sync/batch' && req.method == 'POST') {
+        final decoded = jsonDecode(req.body) as Map<String, dynamic>;
+        final items = (decoded['items'] as List<dynamic>? ?? []);
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'items_accepted': items.length,
+              'items_deduplicated': 0,
+              'items_rejected': 0,
+              'results': items
+                  .map((it) => {
+                        'client_uuid': (it as Map<String, dynamic>)['client_uuid'],
+                        'public_id': 'obs-synced-uuid-1',
+                        'status': 'synced',
+                      })
+                  .toList(),
+            }
+          }),
+          200,
+        );
+      }
+      return http.Response(jsonEncode({'data': []}), 200);
+    });
+
+    final repo = OfflineQueueRepository(
+      keyStore: InMemoryKeyStore(),
+      useDiskPersistence: false,
+    );
+    final api = EmoraApiClient(baseUrl: 'http://127.0.0.1:8088', httpClient: mockHttp);
+    final controller = AppController(repository: repo, apiClient: api);
+    await controller.login(email: 'observer.dutse@emora.local', password: 'Emora@2026!Secure');
+
+    await tester.pumpWidget(EmoraFieldApp(controller: controller));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('tile_submit_observation')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('tile_submit_observation')));
+    await tester.pumpAndSettle();
+
+    // Tapping submit with empty/too-short description surfaces validation error
+    await tester.enterText(find.byKey(const Key('observation_description_field')), 'hi');
+    await tester.ensureVisible(find.byKey(const Key('observation_submit_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('observation_submit_button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('observation_validation_error')), findsOneWidget);
+    expect(
+      find.text('Please enter an observation description (at least 3 characters).'),
+      findsAtLeastNWidgets(1),
+    );
+    expect(controller.observations.length, 0);
+
+    // Let validation SnackBar clear before re-submitting valid observation
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+
+    // Valid description syncs online and shows SYNCED in My Reports
+    await tester.enterText(
+      find.byKey(const Key('observation_description_field')),
+      'Accreditation started smoothly at 08:30 WAT.',
+    );
+    await tester.ensureVisible(find.byKey(const Key('observation_submit_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('observation_submit_button')));
+    await tester.pumpAndSettle();
+
+    expect(controller.observations.length, 1);
+    expect(controller.observations.first.syncState, SyncState.synced);
+    expect(controller.pendingQueueCount, 0);
+    expect(find.textContaining('Accreditation started smoothly at 08:30 WAT.'), findsOneWidget);
+    expect(find.text('SYNCED'), findsOneWidget);
+  });
 }

@@ -123,13 +123,85 @@
     });
   }
 
+  let obsFormInitialized = false;
+
+  async function initObservationForm() {
+    if (obsFormInitialized) return;
+    const lgaSel = document.getElementById('obs-lga-select');
+    const puSel = document.getElementById('obs-pu-select');
+    const form = document.getElementById('obs-submit-form');
+    const statusEl = document.getElementById('obs-submit-status');
+    if (!lgaSel || !puSel || !form) return;
+    obsFormInitialized = true;
+
+    async function loadObsPusForLga(lgaId) {
+      const qs = lgaId ? `?lga_id=${encodeURIComponent(lgaId)}` : '';
+      const r = await fetch(`/api/v1/geography/polling-units${qs}`);
+      if (!r.ok) return;
+      const pus = (await r.json()).data || [];
+      puSel.innerHTML = pus.slice(0, 120).map((p) => `<option value="${p.id}">${esc(p.name)} (${esc(p.code)})</option>`).join('');
+    }
+
+    const lgaRes = await fetch('/api/v1/geography/lgas');
+    if (lgaRes.ok) {
+      const lgas = (await lgaRes.json()).data || [];
+      lgaSel.innerHTML = lgas.map((l) => `<option value="${l.id}">${esc(l.name)}</option>`).join('');
+      if (lgas[0]) await loadObsPusForLga(lgas[0].id);
+    }
+
+    lgaSel.addEventListener('change', () => loadObsPusForLga(lgaSel.value));
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const descEl = document.getElementById('obs-description');
+      const description = String(descEl?.value || '').trim();
+      if (description.length < 3) {
+        if (statusEl) {
+          statusEl.style.color = '#E62B34';
+          statusEl.textContent = 'Please enter an observation description (at least 3 characters).';
+        }
+        return;
+      }
+      if (statusEl) {
+        statusEl.style.color = '#526071';
+        statusEl.textContent = 'Submitting observation...';
+      }
+      const res = await fetch('/api/v1/observations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          lga_id: lgaSel.value ? Number(lgaSel.value) : undefined,
+          polling_unit_id: puSel.value ? Number(puSel.value) : undefined,
+          category: document.getElementById('obs-category').value,
+          urgency: document.getElementById('obs-urgency').value,
+          description,
+        }),
+      });
+      if (res.ok) {
+        if (descEl) descEl.value = '';
+        if (statusEl) {
+          statusEl.style.color = '#267D3E';
+          statusEl.textContent = 'Observation recorded cleanly.';
+        }
+        await Promise.all([loadObservations(), loadDashboard()]);
+      } else {
+        const d = await res.json().catch(() => ({}));
+        if (statusEl) {
+          statusEl.style.color = '#E62B34';
+          statusEl.textContent = d.message || 'Unable to submit observation.';
+        }
+      }
+    });
+  }
+
   async function loadObservations() {
+    initObservationForm();
     const res = await fetch('/api/v1/observations');
     const wrap = document.getElementById('observations-table-wrap');
     if (!res.ok) { wrap.textContent = 'Access restricted.'; return; }
     const rows = (await res.json()).data || [];
-    wrap.innerHTML = rows.length ? `<table class="apc-table"><thead><tr><th>Observer</th><th>LGA</th><th>Category</th><th>Urgency</th><th>Description</th></tr></thead><tbody>` +
-      rows.map((r) => `<tr><td>${esc(r.observer_name)}</td><td>${esc(r.lga_name)}</td><td>${esc(r.category)}</td><td>${esc(r.urgency)}</td><td>${esc(r.description)}</td></tr>`).join('') + '</tbody></table>' : '<p>No observations yet.</p>';
+    wrap.innerHTML = rows.length ? `<table class="apc-table"><thead><tr><th>Observer</th><th>LGA</th><th>Category</th><th>Urgency</th><th>Description</th><th>Status</th><th>Captured</th></tr></thead><tbody>` +
+      rows.map((r) => `<tr><td>${esc(r.observer_name)}</td><td>${esc(r.lga_name)}</td><td>${esc(r.category)}</td><td><span class="apc-pill ${r.urgency === 'critical' || r.urgency === 'high' ? 'apc-pill-red' : 'apc-pill-blue'}">${esc(String(r.urgency || '').toUpperCase())}</span></td><td>${esc(r.description)}</td><td><span class="apc-pill apc-pill-green">${esc(String(r.verification_status || 'submitted').toUpperCase())}</span></td><td style="font-size:11.5px;white-space:nowrap;">${esc(String(r.received_at || r.created_at || '').replace('T', ' ').slice(0, 19))}</td></tr>`).join('') + '</tbody></table>' : '<p>No observations yet.</p>';
   }
 
   async function loadEvidence() {
