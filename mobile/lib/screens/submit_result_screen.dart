@@ -1,7 +1,67 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../state/app_controller.dart';
 import '../theme/emora_theme.dart';
+
+String formatDigitsWithCommas(String digits) {
+  final clean = digits.replaceAll(RegExp(r'[^0-9]'), '');
+  if (clean.isEmpty) return '';
+  final normalized =
+      clean.length > 1 ? clean.replaceFirst(RegExp(r'^0+(?=\d)'), '') : clean;
+  return normalized.replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => ',',
+  );
+}
+
+String formatIntWithCommas(int value) {
+  if (value < 0) return '-${formatDigitsWithCommas(value.abs().toString())}';
+  if (value == 0) return '0';
+  return formatDigitsWithCommas(value.toString());
+}
+
+class ThousandsSeparatorInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) {
+      return const TextEditingValue(
+        text: '',
+        selection: TextSelection.collapsed(offset: 0),
+      );
+    }
+
+    final formatted = formatDigitsWithCommas(digits);
+    final selectionEnd = newValue.selection.end.clamp(0, newValue.text.length);
+    final digitsRight = newValue.text
+        .substring(selectionEnd)
+        .replaceAll(RegExp(r'[^0-9]'), '')
+        .length;
+
+    int offset = formatted.length;
+    if (digitsRight > 0) {
+      int seen = 0;
+      for (int i = formatted.length - 1; i >= 0; i--) {
+        if (formatted.codeUnitAt(i) >= 48 && formatted.codeUnitAt(i) <= 57) {
+          seen++;
+          if (seen == digitsRight) {
+            offset = i;
+            break;
+          }
+        }
+      }
+    }
+
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: offset),
+    );
+  }
+}
 
 class SubmitResultScreen extends StatefulWidget {
   const SubmitResultScreen({super.key, required this.controller});
@@ -36,7 +96,8 @@ class _SubmitResultScreenState extends State<SubmitResultScreen> {
     super.dispose();
   }
 
-  int _intVal(TextEditingController c) => int.tryParse(c.text.trim()) ?? 0;
+  int _intVal(TextEditingController c) =>
+      int.tryParse(c.text.replaceAll(',', '').trim()) ?? 0;
 
   int get _totalValid =>
       _intVal(_apcCtrl) +
@@ -220,8 +281,8 @@ class _SubmitResultScreenState extends State<SubmitResultScreen> {
                   ),
                   child: Text(
                     _overVoting
-                        ? 'WARNING: Total Valid Votes ($_totalValid) exceeds Accredited Voters (${_intVal(_accreditedCtrl)}).'
-                        : 'Calculated Total Valid Votes Observed: $_totalValid',
+                        ? 'WARNING: Total Valid Votes (${formatIntWithCommas(_totalValid)}) exceeds Accredited Voters (${formatIntWithCommas(_intVal(_accreditedCtrl))}).'
+                        : 'Calculated Total Valid Votes Observed: ${formatIntWithCommas(_totalValid)}',
                     style: EmoraTypography.data(
                       fontWeight: FontWeight.w800,
                       fontSize: 12.5,
@@ -261,13 +322,13 @@ class _SubmitResultScreenState extends State<SubmitResultScreen> {
                         : EmoraPalette.primaryGreen,
                   ),
                   title: Text(
-                    '${s.electionType.toUpperCase()} • Valid: ${s.totalValidVotes} (APC ${s.apcVotes})',
+                    '${s.electionType.toUpperCase()} • Valid: ${formatIntWithCommas(s.totalValidVotes)} (APC ${formatIntWithCommas(s.apcVotes)})',
                     style: EmoraTypography.data(fontWeight: FontWeight.w700, fontSize: 13),
                   ),
                   subtitle: Text(
                     s.discrepancyFlag
                         ? (s.discrepancyNotes ?? 'Discrepancy flagged for human review')
-                        : 'Accredited: ${s.accreditedVotersObserved} • Status: ${s.syncState.name.toUpperCase()}',
+                        : 'Accredited: ${formatIntWithCommas(s.accreditedVotersObserved)} • Status: ${s.syncState.name.toUpperCase()}',
                     style: EmoraTypography.editorial(fontSize: 11.5),
                   ),
                 ),
@@ -286,6 +347,7 @@ class _SubmitResultScreenState extends State<SubmitResultScreen> {
       key: key,
       controller: controller,
       keyboardType: TextInputType.number,
+      inputFormatters: [ThousandsSeparatorInputFormatter()],
       style: EmoraTypography.data(fontSize: 14.5, fontWeight: FontWeight.w700),
       onChanged: (_) => setState(() {}),
       decoration: InputDecoration(

@@ -700,4 +700,82 @@ void main() {
     expect(capturedLoginUri?.port, 8088);
     expect(controller.isAuthenticated, isTrue);
   });
+
+  testWidgets('SubmitResultScreen live-formats hundreds/millions with commas and submits raw integers', (tester) async {
+    Map<String, dynamic>? postedPayload;
+    final mockHttp = MockClient((req) async {
+      if (req.url.path == '/api/v1/auth/login') {
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'token': 'sanctum-token-commas',
+              'user': {
+                'public_id': 'user-uuid-commas',
+                'name': 'Ibrahim Field Observer',
+                'email': 'observer.dutse@emora.local',
+                'assigned_state_id': 1,
+                'assigned_lga_id': 6,
+                'assigned_ward_id': 11,
+                'assigned_polling_unit_id': 10,
+              }
+            }
+          }),
+          200,
+        );
+      }
+      if (req.url.path == '/api/v1/result-documents' && req.method == 'POST') {
+        postedPayload = jsonDecode(req.body) as Map<String, dynamic>;
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'public_id': 'res-comma-1',
+              'discrepancy_flag': false,
+              'discrepancy_notes': null,
+            }
+          }),
+          201,
+        );
+      }
+      return http.Response(jsonEncode({'data': []}), 200);
+    });
+
+    final repo = OfflineQueueRepository(
+      keyStore: InMemoryKeyStore(),
+      useDiskPersistence: false,
+    );
+    final api = EmoraApiClient(baseUrl: 'http://127.0.0.1:8088', httpClient: mockHttp);
+    final controller = AppController(repository: repo, apiClient: api);
+    await controller.login(email: 'observer.dutse@emora.local', password: 'Emora@2026!Secure');
+
+    await tester.pumpWidget(EmoraFieldApp(controller: controller));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('tile_submit_result')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('tile_submit_result')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const Key('result_accredited_field')), '670879000000');
+    await tester.enterText(find.byKey(const Key('result_apc_field')), '9898777646');
+    await tester.pumpAndSettle();
+
+    expect(find.text('670,879,000,000'), findsOneWidget);
+    expect(find.text('9,898,777,646'), findsOneWidget);
+    expect(find.text('Calculated Total Valid Votes Observed: 9,898,777,646'), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('submit_result_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('submit_result_button')));
+    await tester.pumpAndSettle();
+
+    expect(postedPayload, isNotNull);
+    expect(postedPayload!['accredited_voters_observed'], 670879000000);
+    expect(postedPayload!['total_valid_votes_observed'], 9898777646);
+    expect((postedPayload!['party_tallies'] as Map)['APC'], 9898777646);
+
+    await tester.drag(find.byType(ListView), const Offset(0, -450));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Valid: 9,898,777,646 (APC 9,898,777,646)'), findsOneWidget);
+    expect(find.textContaining('Accredited: 670,879,000,000'), findsOneWidget);
+  });
 }

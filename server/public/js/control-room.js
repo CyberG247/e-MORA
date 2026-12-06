@@ -143,6 +143,46 @@
 
   let resultsFormInitialized = false;
 
+  function formatNumericInputValue(raw) {
+    const digits = String(raw || '').replace(/[^0-9]/g, '');
+    if (!digits) return '';
+    const normalized = digits.length > 1 ? digits.replace(/^0+(?=\d)/, '') : digits;
+    return normalized.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+
+  function parseNumericInputValue(raw) {
+    const digits = String(raw || '').replace(/[^0-9]/g, '');
+    return digits ? Number(digits) : 0;
+  }
+
+  function bindCommaNumericInput(el) {
+    if (!el) return;
+    if (el.value) el.value = formatNumericInputValue(el.value);
+    el.addEventListener('input', () => {
+      const raw = el.value;
+      const selEnd = typeof el.selectionEnd === 'number' ? el.selectionEnd : raw.length;
+      const digitsRight = raw.slice(selEnd).replace(/[^0-9]/g, '').length;
+      const formatted = formatNumericInputValue(raw);
+      el.value = formatted;
+      if (typeof el.setSelectionRange === 'function') {
+        let pos = formatted.length;
+        if (digitsRight > 0) {
+          let seen = 0;
+          for (let i = formatted.length - 1; i >= 0; i -= 1) {
+            if (formatted[i] >= '0' && formatted[i] <= '9') {
+              seen += 1;
+              if (seen === digitsRight) {
+                pos = i;
+                break;
+              }
+            }
+          }
+        }
+        el.setSelectionRange(pos, pos);
+      }
+    });
+  }
+
   async function initResultsEntryForm() {
     if (resultsFormInitialized) return;
     const lgaSel = document.getElementById('res-lga-select');
@@ -151,6 +191,9 @@
     const statusEl = document.getElementById('res-submit-status');
     if (!lgaSel || !puSel || !form) return;
     resultsFormInitialized = true;
+
+    ['res-accredited', 'res-apc', 'res-pdp', 'res-adc', 'res-ndc', 'res-nnpp', 'res-apm', 'res-accord']
+      .forEach((id) => bindCommaNumericInput(document.getElementById(id)));
 
     async function loadPusForLga(lgaId) {
       const qs = lgaId ? `?lga_id=${encodeURIComponent(lgaId)}` : '';
@@ -172,13 +215,13 @@
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (statusEl) statusEl.textContent = 'Submitting tally...';
-      const apc = Number(document.getElementById('res-apc').value || 0);
-      const pdp = Number(document.getElementById('res-pdp').value || 0);
-      const adc = Number(document.getElementById('res-adc').value || 0);
-      const ndc = Number(document.getElementById('res-ndc').value || 0);
-      const nnpp = Number(document.getElementById('res-nnpp').value || 0);
-      const apm = Number(document.getElementById('res-apm').value || 0);
-      const accord = Number(document.getElementById('res-accord').value || 0);
+      const apc = parseNumericInputValue(document.getElementById('res-apc').value);
+      const pdp = parseNumericInputValue(document.getElementById('res-pdp').value);
+      const adc = parseNumericInputValue(document.getElementById('res-adc').value);
+      const ndc = parseNumericInputValue(document.getElementById('res-ndc').value);
+      const nnpp = parseNumericInputValue(document.getElementById('res-nnpp').value);
+      const apm = parseNumericInputValue(document.getElementById('res-apm').value);
+      const accord = parseNumericInputValue(document.getElementById('res-accord').value);
       const total = apc + pdp + adc + ndc + nnpp + apm + accord;
       const res = await fetch('/api/v1/result-documents', {
         method: 'POST',
@@ -186,7 +229,7 @@
         body: JSON.stringify({
           polling_unit_id: Number(puSel.value),
           election_type: document.getElementById('res-election-type').value,
-          accredited_voters_observed: Number(document.getElementById('res-accredited').value || 0),
+          accredited_voters_observed: parseNumericInputValue(document.getElementById('res-accredited').value),
           total_valid_votes_observed: total,
           party_tallies: { APC: apc, PDP: pdp, ADC: adc, NDC: ndc, NNPP: nnpp, APM: apm, ACCORD: accord },
         }),
@@ -194,7 +237,7 @@
       if (res.ok) {
         if (statusEl) {
           statusEl.style.color = '#267D3E';
-          statusEl.textContent = `Tally saved (${total} valid votes) — Landing Page (/) digital vote counters updated live!`;
+          statusEl.textContent = `Tally saved (${total.toLocaleString('en-US')} valid votes) — Landing Page (/) digital vote counters updated live!`;
         }
         await loadResults();
       } else {
@@ -214,7 +257,7 @@
     if (!res.ok) { wrap.textContent = 'Access restricted.'; return; }
     const rows = (await res.json()).data || [];
     wrap.innerHTML = rows.length ? `<table class="apc-table"><thead><tr><th>Polling Unit</th><th>Type</th><th>Votes</th><th>Discrepancy</th></tr></thead><tbody>` +
-      rows.map((r) => `<tr><td>${esc(r.pu_name)} (${esc(r.pu_code)})</td><td>${esc(r.election_type)}</td><td>${r.total_valid_votes_observed}</td><td>${r.discrepancy_flag ? '<span class="apc-pill apc-pill-red">Discrepancy Flagged</span>' : 'Aligned'}</td></tr>`).join('') + '</tbody></table>' : '<p>No result submissions yet.</p>';
+      rows.map((r) => `<tr><td>${esc(r.pu_name)} (${esc(r.pu_code)})</td><td>${esc(r.election_type)}</td><td>${Number(r.total_valid_votes_observed || 0).toLocaleString('en-US')}</td><td>${r.discrepancy_flag ? '<span class="apc-pill apc-pill-red">Discrepancy Flagged</span>' : 'Aligned'}</td></tr>`).join('') + '</tbody></table>' : '<p>No result submissions yet.</p>';
   }
 
   async function loadObservers() {
