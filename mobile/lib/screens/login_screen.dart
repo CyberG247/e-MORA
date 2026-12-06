@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../state/app_controller.dart';
@@ -178,6 +179,12 @@ class _LoginScreenState extends State<LoginScreen> {
                               onPressed: widget.controller.isBusy
                                   ? null
                                   : () async {
+                                      await widget.controller.updateServerBaseUrl(
+                                        _serverUrlCtrl.text,
+                                        notifyStatus: false,
+                                      );
+                                      if (!mounted) return;
+                                      _serverUrlCtrl.text = widget.controller.serverBaseUrl;
                                       await widget.controller.login(
                                         email: _emailCtrl.text.trim(),
                                         password: _passwordCtrl.text,
@@ -225,14 +232,20 @@ class _LoginScreenState extends State<LoginScreen> {
                               children: [
                                 ActionChip(
                                   label: const Text('Emulator 10.0.2.2'),
-                                  onPressed: () {
-                                    _serverUrlCtrl.text = 'http://10.0.2.2:8088';
+                                  onPressed: () async {
+                                    const targetUrl = kIsWeb
+                                        ? 'http://127.0.0.1:8088'
+                                        : 'http://10.0.2.2:8088';
+                                    _serverUrlCtrl.text = targetUrl;
+                                    await widget.controller.updateServerBaseUrl(targetUrl);
                                   },
                                 ),
                                 ActionChip(
                                   label: const Text('Local 127.0.0.1'),
-                                  onPressed: () {
-                                    _serverUrlCtrl.text = 'http://127.0.0.1:8088';
+                                  onPressed: () async {
+                                    const targetUrl = 'http://127.0.0.1:8088';
+                                    _serverUrlCtrl.text = targetUrl;
+                                    await widget.controller.updateServerBaseUrl(targetUrl);
                                   },
                                 ),
                               ],

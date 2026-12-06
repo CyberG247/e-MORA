@@ -73,11 +73,17 @@ class AppController extends ChangeNotifier {
       ];
 
   String get serverBaseUrl => _api.baseUrl;
-  Future<void> updateServerBaseUrl(String url) async {
-    _api.updateBaseUrl(url);
+  Future<void> updateServerBaseUrl(String url, {bool notifyStatus = true}) async {
+    var resolved = url.trim();
+    if (kIsWeb && resolved.contains('10.0.2.2')) {
+      resolved = resolved.replaceAll('10.0.2.2', '127.0.0.1');
+    }
+    _api.updateBaseUrl(resolved);
     await _repo.saveServerUrl(_api.baseUrl);
-    statusMessage = 'Server URL updated to ${_api.baseUrl}';
-    notifyListeners();
+    if (notifyStatus) {
+      statusMessage = 'Server URL updated to ${_api.baseUrl}';
+      notifyListeners();
+    }
   }
 
   Future<String> testServerConnection() async {
@@ -96,7 +102,11 @@ class AppController extends ChangeNotifier {
   Future<void> hydrateFromVault() async {
     final savedUrl = _repo.savedServerUrl;
     if (savedUrl != null && savedUrl.isNotEmpty) {
-      _api.updateBaseUrl(savedUrl);
+      if (kIsWeb && savedUrl.contains('10.0.2.2')) {
+        await _repo.saveServerUrl(_api.baseUrl);
+      } else {
+        _api.updateBaseUrl(savedUrl);
+      }
     }
     final doneKeys = _repo.completedChecklistKeys;
     if (doneKeys.isNotEmpty) {
@@ -159,6 +169,10 @@ class AppController extends ChangeNotifier {
     required String password,
     String? mfaCode,
   }) async {
+    if (kIsWeb && _api.baseUrl.contains('10.0.2.2')) {
+      _api.updateBaseUrl(_api.baseUrl.replaceAll('10.0.2.2', '127.0.0.1'));
+      await _repo.saveServerUrl(_api.baseUrl);
+    }
     isBusy = true;
     statusMessage = null;
     notifyListeners();

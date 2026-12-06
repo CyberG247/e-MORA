@@ -625,4 +625,79 @@ void main() {
     expect(theme.appBarTheme.titleTextStyle?.fontFamily, 'Playfair Display');
     expect(theme.textTheme.bodyMedium?.fontFamily, isNot('Canva Sans'));
   });
+
+  testWidgets('LoginScreen applies edited API Base URL before signing in', (tester) async {
+    Uri? capturedLoginUri;
+    final mockHttp = MockClient((req) async {
+      if (req.url.path == '/api/v1/auth/login') {
+        capturedLoginUri = req.url;
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'token': 'sanctum-token-url-sync',
+              'user': {
+                'public_id': 'user-uuid-url-sync',
+                'name': 'Ibrahim Field Observer',
+                'email': 'observer.dutse@emora.local',
+                'assigned_state_id': 1,
+                'assigned_lga_id': 6,
+                'assigned_ward_id': 11,
+              }
+            }
+          }),
+          200,
+        );
+      }
+      if (req.url.path == '/api/v1/observers/my-assignment') {
+        return http.Response(
+          jsonEncode({
+            'data': {
+              'observer_code': 'EMR-JG-0001',
+              'training_status': 'completed',
+              'operational_status': 'active',
+              'state': {'name': 'Jigawa State'},
+              'lga': {'name': 'Dutse'},
+              'ward': {'name': 'Dutse Central'},
+              'polling_unit': {'name': 'Dutse Central Sample Observation Point 1'},
+            }
+          }),
+          200,
+        );
+      }
+      return http.Response(jsonEncode({'data': []}), 200);
+    });
+
+    final repo = OfflineQueueRepository(
+      keyStore: InMemoryKeyStore(),
+      useDiskPersistence: false,
+    );
+    final api = EmoraApiClient(baseUrl: 'http://10.0.2.2:8088', httpClient: mockHttp);
+    final controller = AppController(
+      repository: repo,
+      apiClient: api,
+      offlineModeDefault: true,
+    );
+
+    await tester.pumpWidget(EmoraFieldApp(controller: controller));
+
+    await tester.ensureVisible(find.byKey(const Key('login_server_url_field')));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const Key('login_server_url_field')),
+      'http://127.0.0.1:8088',
+    );
+    await tester.enterText(
+      find.byKey(const Key('login_password_field')),
+      'Emora@2026!Secure',
+    );
+    await tester.ensureVisible(find.byKey(const Key('login_submit_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('login_submit_button')));
+    await tester.pumpAndSettle();
+
+    expect(controller.serverBaseUrl, 'http://127.0.0.1:8088');
+    expect(capturedLoginUri?.host, '127.0.0.1');
+    expect(capturedLoginUri?.port, 8088);
+    expect(controller.isAuthenticated, isTrue);
+  });
 }
