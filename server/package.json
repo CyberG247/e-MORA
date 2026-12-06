@@ -4,6 +4,9 @@
   "private": true,
   "description": "E-Mora (Election Monitoring, Observation, Reporting & Analysis) — Node.js Control Room & Field API",
   "main": "src/index.js",
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",

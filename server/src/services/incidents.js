@@ -176,21 +176,55 @@ async function requestAiAdvisory(db, incident, actor) {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 3500);
-    const res = await fetch(`${config.aiServiceUrl}/v1/advisory/categorise-summarise`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Internal-Api-Key': config.aiServiceKey,
-      },
-      body: JSON.stringify({
-        text: `${incident.title}. ${incident.description}`,
-        reference_code: incident.reference_code,
+    const rawBase = config.aiServiceUrl;
+    const baseUrl = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+    const combinedText = `${incident.title || ''}. ${incident.description || ''}`.trim();
+    const headers = {
+      'Content-Type': 'application/json',
+      'X-Emora-Ai-Token': config.aiServiceToken,
+    };
+
+    const [catRes, sumRes] = await Promise.all([
+      fetch(new URL('api/v1/categorise', baseUrl), {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          title: incident.title || null,
+          text: combinedText.length >= 3 ? combinedText : 'Field observation incident.',
+        }),
+        signal: controller.signal,
       }),
-      signal: controller.signal,
-    });
+      fetch(new URL('api/v1/summarise', baseUrl), {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          text: combinedText.length >= 5 ? combinedText : 'Field observation incident report.',
+          max_sentences: 2,
+        }),
+        signal: controller.signal,
+      }),
+    ]);
     clearTimeout(timer);
-    if (res.ok) {
-      payload = await res.json();
+    if (catRes.ok || sumRes.ok) {
+      const catData = catRes.ok ? await catRes.json() : {};
+      const sumData = sumRes.ok ? await sumRes.json() : {};
+      payload = {
+        is_machine_generated: Boolean(
+          catData.machine_generated_advisory ?? sumData.machine_generated_advisory ?? true
+        ),
+        human_review_required: Boolean(
+          catData.requires_human_review ?? sumData.requires_human_review ?? true
+        ),
+        advisory_notice:
+          catData.advisory_disclaimer ||
+          sumData.advisory_disclaimer ||
+          'Machine-generated advisory assistance only — requires human review.',
+        suggested_category: catData.suggested_category || 'other-authorised-observation',
+        confidence_hint: catData.confidence_hint ?? null,
+        completeness_missing_fields: catData.completeness_missing_fields || [],
+        summary: sumData.summary || String(incident.description || '').slice(0, 180),
+        disclaimer: config.disclaimer,
+      };
     }
   } catch (_) {
     // Graceful local advisory fallback when AI microservice is unreachable

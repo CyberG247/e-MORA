@@ -3,11 +3,27 @@ const { createDatabase } = require('./db/database');
 const { seedDatabase } = require('./db/seed');
 const { createApp } = require('./app');
 
-const db = createDatabase(config.dbPath);
-seedDatabase(db);
+let cachedApp = null;
 
-const app = createApp(db);
+function getApp() {
+  if (!cachedApp) {
+    const db = createDatabase(config.dbPath);
+    seedDatabase(db);
+    cachedApp = createApp(db);
+  }
+  return cachedApp;
+}
 
-app.listen(config.port, config.host, () => {
-  console.log(`E-Mora Node.js server listening on http://${config.host}:${config.port}`);
-});
+function handler(req, res) {
+  return getApp()(req, res);
+}
+
+handler.getApp = getApp;
+
+if (require.main === module) {
+  getApp().listen(config.port, config.host, () => {
+    console.log(`E-Mora Node.js server listening on http://${config.host}:${config.port}`);
+  });
+}
+
+module.exports = handler;

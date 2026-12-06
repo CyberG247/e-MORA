@@ -26,9 +26,10 @@ const { listMessages, moderateHide, postMessage, togglePin } = require('../servi
 const { recordEvidenceDownload, uploadEvidence } = require('../services/evidence');
 const { broadcastTallyUpdate, getLiveTally, getPartyDetails, tallyEvents } = require('../services/tally');
 
+const maxUploadBytes = process.env.VERCEL ? 4 * 1024 * 1024 : 10 * 1024 * 1024;
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 },
+  limits: { fileSize: maxUploadBytes },
 });
 
 function respond(res, data, status = 200, extraMeta = {}) {
@@ -56,6 +57,7 @@ function createApiRouter(db) {
     return respond(res, {
       status: 'healthy',
       runtime: `Node.js ${process.version}`,
+      serverless: Boolean(process.env.VERCEL),
       organization: config.organization,
       state: 'Jigawa State (JG)',
       geography: counts,
@@ -82,8 +84,10 @@ function createApiRouter(db) {
     const electionType = String(req.query.election_type || 'all');
     res.setHeader('Content-Type', 'text/event-stream');
     res.setHeader('Cache-Control', 'no-cache');
-    res.setHeader('Connection', 'keep-alive');
     res.setHeader('X-Accel-Buffering', 'no');
+    if (!process.env.VERCEL) {
+      res.setHeader('Connection', 'keep-alive');
+    }
     res.flushHeaders?.();
 
     const sendSnapshot = () => {
@@ -92,6 +96,12 @@ function createApiRouter(db) {
         res.write(`event: tally\ndata: ${JSON.stringify(payload)}\n\n`);
       } catch (_) {}
     };
+
+    if (process.env.VERCEL) {
+      res.write('retry: 4000\n\n');
+      sendSnapshot();
+      return res.end();
+    }
 
     sendSnapshot();
     const onUpdate = () => sendSnapshot();

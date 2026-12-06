@@ -1,10 +1,9 @@
 const path = require('node:path');
 const express = require('express');
-const config = require('../config');
 
 function createWebRouter() {
   const router = express.Router();
-  const pagesDir = path.join(config.publicDir, 'pages');
+  const pagesDir = path.join(__dirname, '..', '..', 'public', 'pages');
 
   router.get('/', (_req, res) => res.sendFile(path.join(pagesDir, 'landing.html')));
   router.get('/admin', (_req, res) => res.sendFile(path.join(pagesDir, 'admin.html')));

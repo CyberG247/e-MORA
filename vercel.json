@@ -1,0 +1,37 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "ai-service": {
+      "root": "ai-service",
+      "framework": "fastapi",
+      "entrypoint": "app/main.py"
+    },
+    "serverless-backend": {
+      "root": "server",
+      "framework": "express",
+      "entrypoint": "src/index.js",
+      "functions": {
+        "src/index.js": {
+          "includeFiles": "{data/jigawa_wards_polling_units.json,public/pages/*.html}",
+          "maxDuration": 30
+        }
+      },
+      "bindings": [
+        {
+          "type": "service",
+          "service": "ai-service",
+          "format": "url",
+          "env": "AI_SERVICE_URL"
+        }
+      ]
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "serverless-backend"
+      }
+    }
+  ]
+}

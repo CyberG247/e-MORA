@@ -504,4 +504,120 @@ test('E-Mora Node.js full enterprise platform verification', async (t) => {
     const badParty = await fetch(`${srv.baseUrl}/api/v1/public/live-tally/party/LP`);
     assert.equal(badParty.status, 404);
   });
+
+  await t.test('9. Vercel multi-service serverless-backend config, AI_SERVICE_URL binding integration, and stateless SSE handler', async () => {
+    const vercelConfigPath = path.resolve(__dirname, '..', '..', 'vercel.json');
+    const vercelCfg = JSON.parse(fs.readFileSync(vercelConfigPath, 'utf8'));
+
+    assert.equal(vercelCfg.services['ai-service'].root, 'ai-service');
+    assert.equal(vercelCfg.services['ai-service'].framework, 'fastapi');
+    assert.equal(vercelCfg.services['ai-service'].entrypoint, 'app/main.py');
+
+    const backendSvc = vercelCfg.services['serverless-backend'];
+    assert.ok(backendSvc);
+    assert.equal(backendSvc.root, 'server');
+    assert.equal(backendSvc.framework, 'express');
+    assert.equal(backendSvc.entrypoint, 'src/index.js');
+    assert.ok(backendSvc.functions['src/index.js'].includeFiles.includes('jigawa_wards_polling_units.json'));
+    assert.deepEqual(backendSvc.bindings, [
+      { type: 'service', service: 'ai-service', format: 'url', env: 'AI_SERVICE_URL' },
+    ]);
+    assert.ok(vercelCfg.rewrites.some((r) => r.source === '/(.*)' && r.destination?.service === 'serverless-backend'));
+    assert.ok(!vercelCfg.rewrites.some((r) => r.destination?.service === 'ai-service'));
+
+    // Verify AI_SERVICE_URL runtime binding calls /api/v1/categorise and /api/v1/summarise
+    const seenPaths = [];
+    const seenTokens = [];
+    const mockAiServer = http.createServer((req, res) => {
+      seenPaths.push(req.url);
+      seenTokens.push(req.headers['x-emora-ai-token']);
+      res.setHeader('Content-Type', 'application/json');
+      if (req.url === '/api/v1/categorise') {
+        res.end(JSON.stringify({
+          suggested_category: 'equipment-failure',
+          confidence_hint: 0.81,
+          completeness_missing_fields: [],
+          machine_generated_advisory: true,
+          requires_human_review: true,
+          advisory_disclaimer: 'Bound AI advisory test disclaimer.',
+        }));
+        return;
+      }
+      if (req.url === '/api/v1/summarise') {
+        res.end(JSON.stringify({
+          summary: 'Bound AI summary: BVAS battery issue reported at unit.',
+          machine_generated_advisory: true,
+          requires_human_review: true,
+        }));
+        return;
+      }
+      res.statusCode = 404;
+      res.end('{}');
+    });
+
+    await new Promise((resolve) => mockAiServer.listen(0, '127.0.0.1', resolve));
+    const aiPort = mockAiServer.address().port;
+    const prevAiUrl = process.env.AI_SERVICE_URL;
+    process.env.AI_SERVICE_URL = `http://127.0.0.1:${aiPort}`;
+
+    try {
+      const { token: dutseToken } = await login(srv.baseUrl, 'dutse.coord@emora.local');
+      const incRes = await fetch(`${srv.baseUrl}/api/v1/incidents`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${dutseToken}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: 'BVAS battery drained at ward unit',
+          description: 'BVAS scanner powered off during accreditation at Dutse school PU at 10:15 WAT.',
+          severity: 'high',
+        }),
+      });
+      assert.equal(incRes.status, 201);
+      const incId = (await incRes.json()).data.public_id;
+
+      const { token: mgrToken } = await login(srv.baseUrl, 'manager@emora.local');
+      const advRes = await fetch(`${srv.baseUrl}/api/v1/incidents/${incId}/ai-advisory`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${mgrToken}` },
+      });
+      assert.equal(advRes.status, 200);
+      const adv = (await advRes.json()).data;
+      assert.equal(adv.suggested_category, 'equipment-failure');
+      assert.equal(adv.summary, 'Bound AI summary: BVAS battery issue reported at unit.');
+      assert.equal(adv.is_machine_generated, true);
+      assert.ok(seenPaths.includes('/api/v1/categorise'));
+      assert.ok(seenPaths.includes('/api/v1/summarise'));
+      assert.ok(seenTokens.every((tok) => tok === config.aiServiceToken));
+    } finally {
+      if (prevAiUrl === undefined) delete process.env.AI_SERVICE_URL;
+      else process.env.AI_SERVICE_URL = prevAiUrl;
+      await new Promise((resolve) => mockAiServer.close(resolve));
+    }
+
+    // Verify src/index.js lazy serverless handler serves health & stateless SSE under VERCEL=1
+    const { execFileSync } = require('node:child_process');
+    const out = execFileSync(
+      process.execPath,
+      [
+        '-e',
+        `const http = require('node:http');
+         const handler = require('./src/index.js');
+         if (typeof handler !== 'function') process.exit(1);
+         const s = http.createServer(handler);
+         s.listen(0, '127.0.0.1', async () => {
+           const base = 'http://127.0.0.1:' + s.address().port;
+           const h = await (await fetch(base + '/api/v1/health')).json();
+           const sse = await (await fetch(base + '/api/v1/public/live-tally/stream')).text();
+           if (!h.data.serverless || !sse.includes('retry: 4000') || !sse.includes('event: tally')) process.exit(2);
+           console.log('SERVERLESS_HANDLER_OK');
+           s.close();
+         });`,
+      ],
+      {
+        cwd: path.resolve(__dirname, '..'),
+        env: { ...process.env, VERCEL: '1', EMORA_DB_PATH: ':memory:' },
+        encoding: 'utf8',
+      }
+    );
+    assert.match(out, /SERVERLESS_HANDLER_OK/);
+  });
 });

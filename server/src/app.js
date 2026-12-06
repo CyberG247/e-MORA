@@ -18,7 +18,16 @@ function createApp(db) {
   app.use(cookieParser());
   app.use((req, res, next) => {
     const origin = req.headers.origin;
-    if (origin && /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(origin)) {
+    const extraOrigins = String(process.env.CORS_ORIGIN || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const vercelOrigin = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null;
+    const isAllowedLocal = origin && /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(origin);
+    const isAllowedConfigured =
+      origin && (extraOrigins.includes(origin) || (vercelOrigin && origin === vercelOrigin));
+
+    if (isAllowedLocal || isAllowedConfigured) {
       res.setHeader('Access-Control-Allow-Origin', origin);
       res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Credentials', 'true');
