@@ -204,13 +204,95 @@
       rows.map((r) => `<tr><td>${esc(r.observer_name)}</td><td>${esc(r.lga_name)}</td><td>${esc(r.category)}</td><td><span class="apc-pill ${r.urgency === 'critical' || r.urgency === 'high' ? 'apc-pill-red' : 'apc-pill-blue'}">${esc(String(r.urgency || '').toUpperCase())}</span></td><td>${esc(r.description)}</td><td><span class="apc-pill apc-pill-green">${esc(String(r.verification_status || 'submitted').toUpperCase())}</span></td><td style="font-size:11.5px;white-space:nowrap;">${esc(String(r.received_at || r.created_at || '').replace('T', ' ').slice(0, 19))}</td></tr>`).join('') + '</tbody></table>' : '<p>No observations yet.</p>';
   }
 
+  let evidenceFormInitialized = false;
+
+  function initEvidenceUploadForm() {
+    if (evidenceFormInitialized) return;
+    const form = document.getElementById('evidence-upload-form');
+    const fileInput = document.getElementById('ev-file-input');
+    const fileMeta = document.getElementById('ev-file-meta');
+    const descSel = document.getElementById('ev-description-select');
+    const customWrap = document.getElementById('ev-custom-note-wrap');
+    const customNote = document.getElementById('ev-custom-note');
+    const statusEl = document.getElementById('ev-upload-status');
+    if (!form || !fileInput || !descSel) return;
+    evidenceFormInitialized = true;
+
+    fileInput.addEventListener('change', () => {
+      const f = fileInput.files && fileInput.files[0];
+      if (!fileMeta) return;
+      if (!f) {
+        fileMeta.textContent = '';
+        return;
+      }
+      const sizeTxt = f.size >= 1024 * 1024
+        ? `${(f.size / (1024 * 1024)).toFixed(1)} MB`
+        : `${Math.max(1, Math.round(f.size / 1024))} KB`;
+      fileMeta.textContent = `Selected: ${f.name} (${sizeTxt})`;
+    });
+
+    descSel.addEventListener('change', () => {
+      if (customWrap) {
+        customWrap.style.display = descSel.value === 'Other Supporting Field Evidence' ? 'block' : 'none';
+      }
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) {
+        if (statusEl) {
+          statusEl.style.color = '#E62B34';
+          statusEl.textContent = 'Please select a JPEG, PNG, PDF, or MP4 file before uploading.';
+        }
+        return;
+      }
+      const baseDesc = descSel.value;
+      const note = String(customNote?.value || '').trim();
+      const description = baseDesc === 'Other Supporting Field Evidence' && note
+        ? `${baseDesc} — ${note}`
+        : baseDesc;
+
+      if (statusEl) {
+        statusEl.style.color = '#526071';
+        statusEl.textContent = 'Uploading & verifying SHA-256 custody hash...';
+      }
+
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('description', description);
+      fd.append('captured_at', new Date().toISOString());
+
+      const res = await fetch('/api/v1/evidence', { method: 'POST', body: fd });
+      if (res.ok) {
+        const body = await res.json().catch(() => ({}));
+        const sha = body?.data?.sha256_hash ? `${String(body.data.sha256_hash).slice(0, 16)}...` : '';
+        fileInput.value = '';
+        if (fileMeta) fileMeta.textContent = '';
+        if (customNote) customNote.value = '';
+        if (statusEl) {
+          statusEl.style.color = '#267D3E';
+          statusEl.textContent = `Evidence uploaded & SHA-256 verified (${sha})`;
+        }
+        await loadEvidence();
+      } else {
+        const err = await res.json().catch(() => ({}));
+        if (statusEl) {
+          statusEl.style.color = '#E62B34';
+          statusEl.textContent = err.message || 'Evidence upload failed.';
+        }
+      }
+    });
+  }
+
   async function loadEvidence() {
+    initEvidenceUploadForm();
     const res = await fetch('/api/v1/evidence');
     const wrap = document.getElementById('evidence-table-wrap');
     if (!res.ok) { wrap.textContent = 'Access restricted.'; return; }
     const rows = (await res.json()).data || [];
-    wrap.innerHTML = rows.length ? `<table class="apc-table"><thead><tr><th>Filename</th><th>SHA-256</th><th>Uploader</th><th>LGA</th></tr></thead><tbody>` +
-      rows.map((r) => `<tr><td>${esc(r.original_filename)}</td><td><code>${esc(r.sha256_hash.slice(0, 16))}...</code></td><td>${esc(r.uploader_name)}</td><td>${esc(r.lga_name)}</td></tr>`).join('') + '</tbody></table>' : '<p>No evidence uploads yet.</p>';
+    wrap.innerHTML = rows.length ? `<table class="apc-table"><thead><tr><th>Filename</th><th>Description</th><th>SHA-256</th><th>Uploader</th><th>LGA</th></tr></thead><tbody>` +
+      rows.map((r) => `<tr><td>${esc(r.original_filename)}</td><td>${esc(r.description || 'Field evidence')}</td><td><code>${esc(r.sha256_hash.slice(0, 16))}...</code></td><td>${esc(r.uploader_name)}</td><td>${esc(r.lga_name)}</td></tr>`).join('') + '</tbody></table>' : '<p>No evidence uploads yet.</p>';
   }
 
   let resultsFormInitialized = false;

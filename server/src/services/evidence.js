@@ -12,6 +12,7 @@ function detectMagicMime(buffer) {
   if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'image/jpeg';
   if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) return 'image/png';
   if (buffer.subarray(0, 4).toString('ascii') === '%PDF') return 'application/pdf';
+  if (buffer.length >= 12 && buffer.subarray(4, 8).toString('ascii') === 'ftyp') return 'video/mp4';
   return null;
 }
 
@@ -31,7 +32,7 @@ function uploadEvidence(db, actor, file, data = {}, ipAddress = null) {
 
   const detectedMime = detectMagicMime(file.buffer);
   if (!detectedMime) {
-    const err = new Error('Unsupported or spoofed file type. Only valid JPEG, PNG, or PDF files are permitted.');
+    const err = new Error('Unsupported or spoofed file type. Only valid JPEG, PNG, PDF, or MP4 files are permitted.');
     err.statusCode = 422;
     throw err;
   }
@@ -47,7 +48,13 @@ function uploadEvidence(db, actor, file, data = {}, ipAddress = null) {
 
   const sha256 = crypto.createHash('sha256').update(file.buffer).digest('hex');
   const publicId = crypto.randomUUID();
-  const ext = detectedMime === 'image/jpeg' ? '.jpg' : detectedMime === 'image/png' ? '.png' : '.pdf';
+  const extMap = {
+    'image/jpeg': '.jpg',
+    'image/png': '.png',
+    'application/pdf': '.pdf',
+    'video/mp4': '.mp4',
+  };
+  const ext = extMap[detectedMime] || '.bin';
   fs.mkdirSync(config.evidenceDir, { recursive: true });
   const storedName = `${publicId}${ext}`;
   fs.writeFileSync(path.join(config.evidenceDir, storedName), file.buffer);

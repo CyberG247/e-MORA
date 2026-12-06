@@ -371,6 +371,22 @@ test('E-Mora Node.js full enterprise platform verification', async (t) => {
     });
     assert.equal(upOk.status, 201);
 
+    // Valid MP4 magic header upload (ftyp box) & Control Room upload form check
+    const adminHtml = await (await fetch(`${srv.baseUrl}/admin`)).text();
+    assert.match(adminHtml, /evidence-upload-form/);
+    assert.match(adminHtml, /ev-description-select/);
+
+    const mp4Form = new FormData();
+    mp4Form.append('description', 'Incident / Disruption Evidence (Photo or Video)');
+    mp4Form.append('file', new Blob([Buffer.from([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x6d, 0x70, 0x34, 0x32])], { type: 'video/mp4' }), 'clip.mp4');
+    const upMp4 = await fetch(`${srv.baseUrl}/api/v1/evidence`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${obsToken}` },
+      body: mp4Form,
+    });
+    assert.equal(upMp4.status, 201);
+    assert.equal((await upMp4.json()).data.mime_type, 'video/mp4');
+
     // EICAR rejection
     const eicarForm = new FormData();
     eicarForm.append('description', 'Bad malware');

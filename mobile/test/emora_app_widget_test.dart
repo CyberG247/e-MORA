@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:emora_field/main.dart';
 import 'package:emora_field/models/field_models.dart';
+import 'package:emora_field/screens/upload_evidence_screen.dart';
 import 'package:emora_field/services/emora_api_client.dart';
+import 'package:emora_field/services/evidence_file_picker.dart';
 import 'package:emora_field/services/offline_queue_repository.dart';
 import 'package:emora_field/services/secure_key_store.dart';
 import 'package:emora_field/state/app_controller.dart';
@@ -871,6 +873,119 @@ void main() {
     expect(controller.observations.first.syncState, SyncState.synced);
     expect(controller.pendingQueueCount, 0);
     expect(find.textContaining('Accreditation started smoothly at 08:30 WAT.'), findsOneWidget);
+    expect(find.text('SYNCED'), findsOneWidget);
+  });
+
+  testWidgets('UploadEvidenceScreen picks a file, selects description from dropdown, and syncs via multipart API', (tester) async {
+    String? uploadedDescription;
+    String? uploadedFilename;
+
+    final mockHttp = MockClient.streaming((req, bodyStream) async {
+      final bodyBytes = await bodyStream.toBytes();
+      final bodyStr = String.fromCharCodes(bodyBytes);
+      if (req.url.path == '/api/v1/auth/login') {
+        return http.StreamedResponse(
+          Stream.value(utf8.encode(jsonEncode({
+            'data': {
+              'token': 'sanctum-token-ev',
+              'user': {
+                'public_id': 'user-uuid-ev',
+                'name': 'Ibrahim Field Observer',
+                'email': 'observer.dutse@emora.local',
+                'assigned_state_id': 1,
+                'assigned_lga_id': 6,
+                'assigned_ward_id': 11,
+                'assigned_polling_unit_id': 10,
+              }
+            }
+          }))),
+          200,
+        );
+      }
+      if (req.url.path == '/api/v1/evidence' && req.method == 'POST') {
+        if (bodyStr.contains('BVAS Device / Voter Accreditation Log')) {
+          uploadedDescription = 'BVAS Device / Voter Accreditation Log';
+        }
+        if (bodyStr.contains('sample_ec8a.jpg')) {
+          uploadedFilename = 'sample_ec8a.jpg';
+        }
+        return http.StreamedResponse(
+          Stream.value(utf8.encode(jsonEncode({
+            'data': {
+              'public_id': 'ev-uuid-1',
+              'sha256_hash': 'abc123',
+            }
+          }))),
+          201,
+        );
+      }
+      return http.StreamedResponse(Stream.value(utf8.encode(jsonEncode({'data': []}))), 200);
+    });
+
+    final repo = OfflineQueueRepository(
+      keyStore: InMemoryKeyStore(),
+      useDiskPersistence: false,
+    );
+    final api = EmoraApiClient(baseUrl: 'http://127.0.0.1:8088', httpClient: mockHttp);
+    final controller = AppController(repository: repo, apiClient: api);
+    await controller.login(email: 'observer.dutse@emora.local', password: 'Emora@2026!Secure');
+
+    await tester.pumpWidget(MaterialApp(
+      theme: EmoraTheme.light(),
+      home: Scaffold(
+        body: UploadEvidenceScreen(
+          controller: controller,
+          filePickerOverride: () async => const PickedEvidenceFile(
+            filename: 'sample_ec8a.jpg',
+            mimeType: 'image/jpeg',
+            bytes: [0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00, 0x01, 0xFF, 0xD9],
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+
+    // Validation triggers if submit is pressed without selecting a file
+    await tester.ensureVisible(find.byKey(const Key('queue_evidence_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('queue_evidence_button')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('evidence_validation_error')), findsOneWidget);
+    expect(controller.evidenceQueue.length, 0);
+
+    // Wait out validation SnackBar and pick file
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('pick_evidence_file_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('pick_evidence_file_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('sample_ec8a.jpg'), findsOneWidget);
+    expect(find.textContaining('SHA-256: '), findsOneWidget);
+
+    // Select Evidence Description from dropdown
+    await tester.ensureVisible(find.byKey(const Key('evidence_description_dropdown')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('evidence_description_dropdown')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('BVAS Device / Voter Accreditation Log').last);
+    await tester.pumpAndSettle();
+
+    // Upload & verify
+    await tester.ensureVisible(find.byKey(const Key('queue_evidence_button')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('queue_evidence_button')));
+    await tester.pumpAndSettle();
+
+    expect(controller.evidenceQueue.length, 1);
+    expect(controller.evidenceQueue.first.syncState, SyncState.synced);
+    expect(controller.evidenceQueue.first.description, 'BVAS Device / Voter Accreditation Log');
+    expect(uploadedDescription, 'BVAS Device / Voter Accreditation Log');
+    expect(uploadedFilename, 'sample_ec8a.jpg');
+
+    await tester.drag(find.byType(ListView), const Offset(0, -450));
+    await tester.pumpAndSettle();
     expect(find.text('SYNCED'), findsOneWidget);
   });
 }

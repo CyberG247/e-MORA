@@ -293,6 +293,44 @@
 
       <!-- Evidence Vault -->
       <section id="tab-evidence" class="cr-tab">
+        <div class="apc-card" style="margin-bottom:16px;border-top:4px solid #3BA656;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+            <div>
+              <h2 style="margin:0;font-size:19px;">Upload Supporting Evidence</h2>
+              <div style="font-size:12px;color:#526071;">Supported formats: JPEG, PNG, PDF, MP4. SHA-256 seals bit-integrity upon upload.</div>
+            </div>
+            <span class="apc-pill apc-pill-green">SHA-256 Custody Vault</span>
+          </div>
+          <form id="evidence-upload-form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;align-items:end;">
+            <div>
+              <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:4px;">Evidence File (JPEG, PNG, PDF, MP4)</label>
+              <input id="ev-file-input" type="file" accept=".jpg,.jpeg,.png,.pdf,.mp4" class="apc-input" required />
+              <div id="ev-file-meta" class="emora-data-num" style="font-size:11px;color:#526071;margin-top:4px;"></div>
+            </div>
+            <div>
+              <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:4px;">Evidence Description</label>
+              <select id="ev-description-select" class="apc-select">
+                <option value="Form EC8A — Polling Unit Result Sheet Photo">Form EC8A — Polling Unit Result Sheet Photo</option>
+                <option value="BVAS Device / Voter Accreditation Log">BVAS Device / Voter Accreditation Log</option>
+                <option value="Ballot Box & Polling Booth Setup Photo">Ballot Box &amp; Polling Booth Setup Photo</option>
+                <option value="Voter Queue & Crowd Flow Evidence">Voter Queue &amp; Crowd Flow Evidence</option>
+                <option value="Election Materials Arrival & Verification">Election Materials Arrival &amp; Verification</option>
+                <option value="Incident / Disruption Evidence (Photo or Video)">Incident / Disruption Evidence (Photo or Video)</option>
+                <option value="Security Presence & Perimeter Documentation">Security Presence &amp; Perimeter Documentation</option>
+                <option value="Signed Party Agent Copy / Official Notice (PDF)">Signed Party Agent Copy / Official Notice (PDF)</option>
+                <option value="Other Supporting Field Evidence">Other Supporting Field Evidence</option>
+              </select>
+            </div>
+            <div id="ev-custom-note-wrap" style="display:none;grid-column:1 / -1;">
+              <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:4px;">Custom Evidence Note (Optional)</label>
+              <input id="ev-custom-note" type="text" class="apc-input" placeholder="Specify additional description..." />
+            </div>
+            <div>
+              <button id="ev-upload-btn" type="submit" class="apc-btn apc-btn-green">Upload &amp; Verify Evidence</button>
+            </div>
+          </form>
+          <div id="ev-upload-status" style="margin-top:8px;font-size:12.5px;font-weight:700;"></div>
+        </div>
         <div class="apc-card">
           <h2 style="margin:0 0 12px;font-size:20px;">Evidence Chain-of-Custody Vault</h2>
           <div id="evidence-table-wrap"></div>
