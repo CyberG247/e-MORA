@@ -524,6 +524,20 @@ test('E-Mora Node.js full enterprise platform verification', async (t) => {
     ]);
     assert.ok(vercelCfg.rewrites.some((r) => r.source === '/(.*)' && r.destination?.service === 'serverless-backend'));
     assert.ok(!vercelCfg.rewrites.some((r) => r.destination?.service === 'ai-service'));
+    assert.ok(vercelCfg.redirects.some((r) => r.source === '/mobile' && r.destination === '/mobile/'));
+
+    // Verify Flutter Web Mobile App is served at /mobile/
+    const mobRedir = await fetch(`${srv.baseUrl}/mobile`, { redirect: 'manual' });
+    assert.ok(mobRedir.status === 301 || mobRedir.status === 302);
+    assert.equal(mobRedir.headers.get('location'), '/mobile/');
+
+    const mobHtmlRes = await fetch(`${srv.baseUrl}/mobile/`);
+    assert.equal(mobHtmlRes.status, 200);
+    const mobHtml = await mobHtmlRes.text();
+    assert.match(mobHtml, /<base href="\/mobile\/"/);
+
+    const mobJsRes = await fetch(`${srv.baseUrl}/mobile/main.dart.js`);
+    assert.equal(mobJsRes.status, 200);
 
     // Verify AI_SERVICE_URL runtime binding calls /api/v1/categorise and /api/v1/summarise
     const seenPaths = [];

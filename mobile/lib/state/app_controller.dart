@@ -72,10 +72,23 @@ class AppController extends ChangeNotifier {
         ),
       ];
 
+  static bool get _isRemoteWebHost =>
+      kIsWeb &&
+      (Uri.base.scheme == 'http' || Uri.base.scheme == 'https') &&
+      Uri.base.host != 'localhost' &&
+      Uri.base.host != '127.0.0.1';
+
+  static bool _isLoopbackUrl(String url) =>
+      url.contains('10.0.2.2') ||
+      url.contains('127.0.0.1') ||
+      url.contains('localhost');
+
   String get serverBaseUrl => _api.baseUrl;
   Future<void> updateServerBaseUrl(String url, {bool notifyStatus = true}) async {
     var resolved = url.trim();
-    if (kIsWeb && resolved.contains('10.0.2.2')) {
+    if (_isRemoteWebHost && _isLoopbackUrl(resolved)) {
+      resolved = Uri.base.origin;
+    } else if (kIsWeb && resolved.contains('10.0.2.2')) {
       resolved = resolved.replaceAll('10.0.2.2', '127.0.0.1');
     }
     _api.updateBaseUrl(resolved);
@@ -102,7 +115,10 @@ class AppController extends ChangeNotifier {
   Future<void> hydrateFromVault() async {
     final savedUrl = _repo.savedServerUrl;
     if (savedUrl != null && savedUrl.isNotEmpty) {
-      if (kIsWeb && savedUrl.contains('10.0.2.2')) {
+      if (_isRemoteWebHost && _isLoopbackUrl(savedUrl)) {
+        _api.updateBaseUrl(Uri.base.origin);
+        await _repo.saveServerUrl(_api.baseUrl);
+      } else if (kIsWeb && savedUrl.contains('10.0.2.2')) {
         await _repo.saveServerUrl(_api.baseUrl);
       } else {
         _api.updateBaseUrl(savedUrl);
@@ -169,7 +185,10 @@ class AppController extends ChangeNotifier {
     required String password,
     String? mfaCode,
   }) async {
-    if (kIsWeb && _api.baseUrl.contains('10.0.2.2')) {
+    if (_isRemoteWebHost && _isLoopbackUrl(_api.baseUrl)) {
+      _api.updateBaseUrl(Uri.base.origin);
+      await _repo.saveServerUrl(_api.baseUrl);
+    } else if (kIsWeb && _api.baseUrl.contains('10.0.2.2')) {
       _api.updateBaseUrl(_api.baseUrl.replaceAll('10.0.2.2', '127.0.0.1'));
       await _repo.saveServerUrl(_api.baseUrl);
     }

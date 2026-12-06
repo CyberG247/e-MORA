@@ -21,12 +21,24 @@ import 'services/secure_key_store.dart';
 import 'state/app_controller.dart';
 import 'theme/emora_theme.dart';
 
+String resolveDefaultApiUrl() {
+  const definedUrl = String.fromEnvironment('EMORA_API_URL');
+  if (definedUrl.isNotEmpty) return definedUrl;
+  if (kIsWeb) {
+    final scheme = Uri.base.scheme;
+    final host = Uri.base.host;
+    if ((scheme == 'http' || scheme == 'https') &&
+        ((host != 'localhost' && host != '127.0.0.1') || Uri.base.port == 8088)) {
+      return Uri.base.origin;
+    }
+    return 'http://127.0.0.1:8088';
+  }
+  return 'http://10.0.2.2:8088';
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  const definedUrl = String.fromEnvironment('EMORA_API_URL');
-  final apiUrl = definedUrl.isNotEmpty
-      ? definedUrl
-      : (kIsWeb ? 'http://127.0.0.1:8088' : 'http://10.0.2.2:8088');
+  final apiUrl = resolveDefaultApiUrl();
   final repo = OfflineQueueRepository(keyStore: FlutterSecureKeyStore());
   await repo.load();
   final api = EmoraApiClient(baseUrl: apiUrl);

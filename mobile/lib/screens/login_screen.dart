@@ -230,6 +230,20 @@ class _LoginScreenState extends State<LoginScreen> {
                               spacing: 8,
                               runSpacing: 6,
                               children: [
+                                if (kIsWeb &&
+                                    (Uri.base.scheme == 'http' ||
+                                        Uri.base.scheme == 'https') &&
+                                    Uri.base.host != 'localhost' &&
+                                    Uri.base.host != '127.0.0.1')
+                                  ActionChip(
+                                    label: const Text('Current Site'),
+                                    onPressed: () async {
+                                      final originUrl = Uri.base.origin;
+                                      _serverUrlCtrl.text = originUrl;
+                                      await widget.controller
+                                          .updateServerBaseUrl(originUrl);
+                                    },
+                                  ),
                                 ActionChip(
                                   label: const Text('Emulator 10.0.2.2'),
                                   onPressed: () async {
