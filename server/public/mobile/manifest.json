@@ -1,11 +1,11 @@
 {
-    "name": "emora_field",
-    "short_name": "emora_field",
+    "name": "E-Mora APC Field",
+    "short_name": "E-Mora APC",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#3BA656",
+    "theme_color": "#3BA656",
+    "description": "E-Mora Field — Jigawa State APC Polling Agent Console",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

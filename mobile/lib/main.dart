@@ -106,7 +106,26 @@ class _FieldShellState extends State<_FieldShell> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('E-Mora • ${_menuItems[_currentRoute] ?? 'Field'}'),
+        title: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: Image.asset(
+                'assets/images/apc_logo.png',
+                width: 30,
+                height: 27,
+                fit: BoxFit.cover,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                'E-Mora • ${_menuItems[_currentRoute] ?? 'Field'}',
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
         actions: [
           IconButton(
             key: const Key('nav_notifications_icon'),
